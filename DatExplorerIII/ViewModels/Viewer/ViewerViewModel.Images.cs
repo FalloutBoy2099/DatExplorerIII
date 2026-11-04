@@ -146,9 +146,15 @@ namespace DatExplorerIII.ViewModels.Viewer
 					: Loc.Format("Str.ViewerFontFon", font.Glyphs.Count, font.Height, font.Spacing);
 				OnUi(() => Image.ShowBitmap(sheet, info));
 			}
-			else if (extension is ".png" or ".bmp" or ".jpg" or ".jpeg" or ".gif")
+			else if (extension is ".pcx" or ".tga" or ".png" or ".bmp" or ".dib" or ".jpg" or ".jpeg" or ".jpe" or ".jfif" or ".gif" or ".tif" or ".tiff" or ".ico" or ".wdp" or ".jxr")
 			{
-				PixelImage bitmap = PictureDecoder.Decode(data);
+				// The formats Windows does not read are read by the program; the others by the decoders of Windows.
+				PixelImage bitmap = extension switch
+				{
+					".pcx" => PcxReader.Read(data),
+					".tga" => TgaReader.Read(data),
+					_ => PictureDecoder.Decode(data),
+				};
 				OnUi(() => Image.ShowBitmap(bitmap));
 			}
 			else

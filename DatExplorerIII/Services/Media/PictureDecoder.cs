@@ -7,7 +7,7 @@ namespace DatExplorerIII.Services.Media
 	using Models.Graphics;
 
 	/// <summary>
-	/// Reads the usual picture files (PNG, BMP, JPEG, GIF) with the decoders of Windows, into pictures made of pixels.
+	/// Reads the usual picture files (PNG, BMP, JPEG, GIF, TIFF, ICO, JPEG XR) with the decoders of Windows, into pictures made of pixels.
 	/// </summary>
 	public static class PictureDecoder
 	{
