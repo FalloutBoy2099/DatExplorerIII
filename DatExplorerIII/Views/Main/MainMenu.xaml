@@ -64,6 +64,7 @@
                 InputGestureText="{DynamicResource Str.GestureView}"
                 ToolTip="{DynamicResource Str.ViewFileTip}" />
             <MenuItem Command="{Binding OpenExternalCommand}" Header="{DynamicResource Str.OpenExternal}" />
+            <MenuItem Command="{Binding ContactSheetCommand}" Header="{DynamicResource Str.ContactSheet}" />
             <Separator />
             <MenuItem Command="{Binding ExtractItemsCommand}" InputGestureText="{DynamicResource Str.GestureExtract}" Header="{Binding ExtractItemsText}" />
             <MenuItem Command="{Binding ExtractFolderCommand}" Header="{DynamicResource Str.ExtractFolder}" />

@@ -567,6 +567,14 @@
     <sys:String x:Key="Str.ZoomFit">Ajustar</sys:String>
     <sys:String x:Key="Str.ViewerImageFrm">{0}×{1} · {2} dirección(es) · {3} fotograma(s) por dirección · {4} fps</sys:String>
     <sys:String x:Key="Str.ViewerImageSize">{0}×{1}</sys:String>
+    <sys:String x:Key="Str.ViewerImageFormat">{0}×{1} · {2}</sys:String>
+    <sys:String x:Key="Str.ViewerSavePng">Guardar como PNG…</sys:String>
+    <sys:String x:Key="Str.ViewerCopyImage">Copiar la imagen</sys:String>
+    <sys:String x:Key="Str.ContactSheet">Hoja de contactos de la carpeta</sys:String>
+    <sys:String x:Key="Str.ContactSheetTitle">Hoja de contactos: {0}</sys:String>
+    <sys:String x:Key="Str.ContactSheetCount">{0} imagen(es)</sys:String>
+    <sys:String x:Key="Str.ContactSheetEmpty">Esta carpeta no contiene ninguna imagen que el programa pueda mostrar.</sys:String>
+    <sys:String x:Key="Str.ViewerPngFilter">Imagen PNG (*.png)|*.png</sys:String>
     <sys:String x:Key="Str.ViewerTil">{0}×{1} · {2} imagen(es)</sys:String>
     <sys:String x:Key="Str.ViewerSpr">{0}×{1} · {2} animación(es) · {3} dirección(es) · {4} fotograma(s)</sys:String>
     <sys:String x:Key="Str.ViewerAnimation">Animación:</sys:String>

@@ -152,7 +152,7 @@ namespace DatExplorerIII.Services.Platform
 
 			// Pictures: animations (.frm, or .fr0 to .fr5 for one direction), splash screens and palettes of Fallout, the masks
 			// of the world map (.msk), the art of Arcanum (.art), the pictures, tiles and sprites of Fallout Tactics (.zar, .til, .spr), the map of a mission of Fallout Tactics (.mis), the sectors of the maps of Arcanum (.sec), the areas of the town maps (.tma), and the usual picture files (.qoi and .ktx2 too).
-			foreach (String extension in new[] { ".frm", ".fr0", ".fr1", ".fr2", ".fr3", ".fr4", ".fr5", ".rix", ".pal", ".act", ".art", ".png", ".bmp", ".dib", ".jpg", ".jpeg", ".jpe", ".jfif", ".gif", ".tif", ".tiff", ".ico", ".wdp", ".jxr", ".pcx", ".tga", ".aaf", ".fon", ".msk", ".zar", ".til", ".spr", ".mis", ".sec", ".qoi", ".ktx2", ".tma" })
+			foreach (String extension in new[] { ".frm", ".fr0", ".fr1", ".fr2", ".fr3", ".fr4", ".fr5", ".rix", ".pal", ".act", ".art", ".png", ".bmp", ".dib", ".jpg", ".jpeg", ".jpe", ".jfif", ".gif", ".tif", ".tiff", ".ico", ".wdp", ".jxr", ".pcx", ".tga", ".dds", ".webp", ".aaf", ".fon", ".msk", ".zar", ".til", ".spr", ".mis", ".sec", ".qoi", ".ktx2", ".tma" })
 			{
 				kinds[extension] = FileViewerKind.Image;
 			}

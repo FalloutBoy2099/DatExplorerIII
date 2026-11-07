@@ -23,6 +23,12 @@ namespace DatExplorerIII.ViewModels.Viewer
 		/// <summary>The palettes of an archive that are offered for its pictures.</summary>
 		private const Int32 MaxPalettes = 24;
 
+		/// <summary>The extensions of the usual picture files, which are recognized by their content.</summary>
+		private static readonly HashSet<String> PictureExtensions = new(StringComparer.OrdinalIgnoreCase)
+		{
+			".pcx", ".tga", ".png", ".bmp", ".dib", ".jpg", ".jpeg", ".jpe", ".jfif", ".gif", ".tif", ".tiff", ".ico", ".wdp", ".jxr", ".dds", ".webp", ".qoi",
+		};
+
 		private static Boolean IsPaletteFile(String fileName)
 		{
 			return fileName.EndsWith(".pal", StringComparison.OrdinalIgnoreCase) || fileName.EndsWith(".act", StringComparison.OrdinalIgnoreCase);
@@ -125,9 +131,9 @@ namespace DatExplorerIII.ViewModels.Viewer
 				String info = Loc.Format("Str.ViewerTma", area.Width, area.Height, (Int32)Math.Round(100.0 * area.SetCount / area.Pixels.Length));
 				OnUi(() => Image.ShowBitmap(picture, info));
 			}
-			else if (extension is ".qoi" or ".ktx2")
+			else if (extension == ".ktx2")
 			{
-				PixelImage bitmap = extension == ".qoi" ? QoiReader.Read(data) : Ktx2Reader.Read(data);
+				PixelImage bitmap = Ktx2Reader.Read(data);
 				OnUi(() => Image.ShowBitmap(bitmap));
 			}
 			else if (extension == ".msk")
@@ -146,16 +152,25 @@ namespace DatExplorerIII.ViewModels.Viewer
 					: Loc.Format("Str.ViewerFontFon", font.Glyphs.Count, font.Height, font.Spacing);
 				OnUi(() => Image.ShowBitmap(sheet, info));
 			}
-			else if (extension is ".pcx" or ".tga" or ".png" or ".bmp" or ".dib" or ".jpg" or ".jpeg" or ".jpe" or ".jfif" or ".gif" or ".tif" or ".tiff" or ".ico" or ".wdp" or ".jxr")
+			else if (PictureExtensions.Contains(extension))
 			{
-				// The formats Windows does not read are read by the program; the others by the decoders of Windows.
-				PixelImage bitmap = extension switch
+				// The format is recognized by the content, so that a file with a wrong extension is shown anyway.
+				String? format = PictureDecoder.Detect(data, extension);
+				if (format == "WebP (animated)")
 				{
-					".pcx" => PcxReader.Read(data),
-					".tga" => TgaReader.Read(data),
-					_ => PictureDecoder.Decode(data),
-				};
-				OnUi(() => Image.ShowBitmap(bitmap));
+					// An animation: every picture is made at once, then it plays.
+					IReadOnlyList<WebPReader.WebPFrame> pictures = WebPReader.ReadFrames(data);
+					String animationInfo = Loc.Format("Str.ViewerImageFormat", pictures[0].Image.Width, pictures[0].Image.Height, format);
+					List<PixelImage> images = pictures.Select(frame => frame.Image).ToList();
+					List<Int32> durations = pictures.Select(frame => frame.Duration).ToList();
+					OnUi(() => Image.ShowFrames(images, durations, animationInfo));
+					OnUi(() => Show(FileViewerKind.Image, String.Empty));
+					return;
+				}
+
+				PixelImage bitmap = PictureDecoder.Decode(data, extension);
+				String info = format == null ? Loc.Format("Str.ViewerImageSize", bitmap.Width, bitmap.Height) : Loc.Format("Str.ViewerImageFormat", bitmap.Width, bitmap.Height, format);
+				OnUi(() => Image.ShowBitmap(bitmap, info));
 			}
 			else
 			{

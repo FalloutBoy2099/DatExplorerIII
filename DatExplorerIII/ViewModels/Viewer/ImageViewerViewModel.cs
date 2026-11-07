@@ -34,6 +34,9 @@ namespace DatExplorerIII.ViewModels.Viewer
 		/// <summary>The speed of the animations of a sprite, which the file does not give.</summary>
 		private const Int32 SpriteFramesPerSecond = 10;
 
+		/// <summary>The shortest time a picture of an animation stays: files with a duration of zero are shown at a usual speed, as browsers do.</summary>
+		private const Int32 MinFrameMilliseconds = 20;
+
 		private readonly IUiTimer _timer;
 
 		private FrmImage? _animation;
@@ -45,6 +48,9 @@ namespace DatExplorerIII.ViewModels.Viewer
 		private Int32 _canvasWidth;
 		private Int32 _canvasHeight;
 		private PixelImage? _picture;
+		/// <summary>The pictures of an animation that is made of whole pictures (a WebP), and how long each one stays.</summary>
+		private IReadOnlyList<PixelImage> _frames = Array.Empty<PixelImage>();
+		private IReadOnlyList<Int32> _frameDurations = Array.Empty<Int32>();
 		private IReadOnlyList<PaletteChoice> _paletteChoices = Array.Empty<PaletteChoice>();
 		private PaletteChoice? _selectedPalette;
 		private Int32 _direction;
@@ -263,9 +269,9 @@ namespace DatExplorerIII.ViewModels.Viewer
 			}
 		}
 
-		public Int32 FrameCount => _sequence?.Frames.Count ?? _animation?.FramesPerDirection ?? 0;
+		public Int32 FrameCount => _frames.Count > 0 ? _frames.Count : _sequence?.Frames.Count ?? _animation?.FramesPerDirection ?? 0;
 
-		private Boolean HasFrames => _animation != null || _collection != null;
+		private Boolean HasFrames => _animation != null || _collection != null || _frames.Count > 0;
 
 		public Boolean IsAnimated => FrameCount > 1;
 
@@ -458,6 +464,20 @@ namespace DatExplorerIII.ViewModels.Viewer
 			Info = info ?? Loc.Format("Str.ViewerImageSize", bitmap.Width, bitmap.Height);
 		}
 
+		/// <summary>Shows an animation made of whole pictures (an animated WebP) and starts it.</summary>
+		/// <param name="durations">How long each picture stays, in milliseconds.</param>
+		public void ShowFrames(IReadOnlyList<PixelImage> frames, IReadOnlyList<Int32> durations, String info)
+		{
+			Reset();
+			_frames = frames;
+			_frameDurations = durations;
+			OnAnimationChanged();
+			Info = info;
+			RenderCurrent();
+			if (IsAnimated)
+				TogglePlay();
+		}
+
 		/// <summary>Shows a full screen picture.</summary>
 		public void ShowPicture(RixImage image)
 		{
@@ -518,6 +538,8 @@ namespace DatExplorerIII.ViewModels.Viewer
 			_endingText = String.Empty;
 			OnEndingTextChanged();
 			_cache.Clear();
+			_frames = Array.Empty<PixelImage>();
+			_frameDurations = Array.Empty<Int32>();
 			_animation = null;
 			_sprite = null;
 			_sequence = null;
@@ -556,6 +578,15 @@ namespace DatExplorerIII.ViewModels.Viewer
 
 		private void RenderCurrent()
 		{
+			if (_frames.Count > 0)
+			{
+				Picture = _frames[_frame];
+				// Each picture stays as long as the file says.
+				_timer.Interval = TimeSpan.FromMilliseconds(Math.Max(MinFrameMilliseconds, _frameDurations[_frame]));
+				OnPropertyChanged(nameof(FrameLabel));
+				return;
+			}
+
 			if (_collection != null && _sequence != null)
 			{
 				(Int32, Int32, Int32) spriteKey = (_direction, _frame, _animationIndex);
@@ -607,8 +638,16 @@ namespace DatExplorerIII.ViewModels.Viewer
 				return;
 			}
 
-			Int32 fps = _collection != null ? SpriteFramesPerSecond : _animation?.FramesPerSecond ?? 0;
-			_timer.Interval = TimeSpan.FromMilliseconds(1000.0 / (fps > 0 ? Math.Min(fps, 30) : 10));
+			if (_frames.Count > 0)
+			{
+				_timer.Interval = TimeSpan.FromMilliseconds(Math.Max(MinFrameMilliseconds, _frameDurations[_frame]));
+			}
+			else
+			{
+				Int32 fps = _collection != null ? SpriteFramesPerSecond : _animation?.FramesPerSecond ?? 0;
+				_timer.Interval = TimeSpan.FromMilliseconds(1000.0 / (fps > 0 ? Math.Min(fps, 30) : 10));
+			}
+
 			_timer.Start();
 			IsPlaying = true;
 		}

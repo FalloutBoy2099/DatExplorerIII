@@ -567,6 +567,14 @@
     <sys:String x:Key="Str.ZoomFit">适应窗口</sys:String>
     <sys:String x:Key="Str.ViewerImageFrm">{0}×{1} · {2} 个方向 · 每个方向 {3} 帧 · {4} 帧/秒</sys:String>
     <sys:String x:Key="Str.ViewerImageSize">{0}×{1}</sys:String>
+    <sys:String x:Key="Str.ViewerImageFormat">{0}×{1} · {2}</sys:String>
+    <sys:String x:Key="Str.ViewerSavePng">另存为 PNG…</sys:String>
+    <sys:String x:Key="Str.ViewerCopyImage">复制图片</sys:String>
+    <sys:String x:Key="Str.ContactSheet">文件夹缩略图</sys:String>
+    <sys:String x:Key="Str.ContactSheetTitle">缩略图：{0}</sys:String>
+    <sys:String x:Key="Str.ContactSheetCount">{0} 张图片</sys:String>
+    <sys:String x:Key="Str.ContactSheetEmpty">此文件夹中没有程序可以显示的图片。</sys:String>
+    <sys:String x:Key="Str.ViewerPngFilter">PNG 图片 (*.png)|*.png</sys:String>
     <sys:String x:Key="Str.ViewerTil">{0}×{1} · {2} 张图像</sys:String>
     <sys:String x:Key="Str.ViewerSpr">{0}×{1} · {2} 个动画 · {3} 个方向 · {4} 帧</sys:String>
     <sys:String x:Key="Str.ViewerAnimation">动画：</sys:String>

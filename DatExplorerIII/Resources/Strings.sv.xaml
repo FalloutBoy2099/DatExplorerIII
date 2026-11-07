@@ -567,6 +567,14 @@
     <sys:String x:Key="Str.ZoomFit">Anpassa</sys:String>
     <sys:String x:Key="Str.ViewerImageFrm">{0}×{1} · {2} riktning(ar) · {3} bildruta/bildrutor per riktning · {4} bilder/s</sys:String>
     <sys:String x:Key="Str.ViewerImageSize">{0}×{1}</sys:String>
+    <sys:String x:Key="Str.ViewerImageFormat">{0}×{1} · {2}</sys:String>
+    <sys:String x:Key="Str.ViewerSavePng">Spara som PNG…</sys:String>
+    <sys:String x:Key="Str.ViewerCopyImage">Kopiera bilden</sys:String>
+    <sys:String x:Key="Str.ContactSheet">Kontaktark för mappen</sys:String>
+    <sys:String x:Key="Str.ContactSheetTitle">Kontaktark: {0}</sys:String>
+    <sys:String x:Key="Str.ContactSheetCount">{0} bild(er)</sys:String>
+    <sys:String x:Key="Str.ContactSheetEmpty">Mappen innehåller ingen bild som programmet kan visa.</sys:String>
+    <sys:String x:Key="Str.ViewerPngFilter">PNG-bild (*.png)|*.png</sys:String>
     <sys:String x:Key="Str.ViewerTil">{0}×{1} · {2} bild(er)</sys:String>
     <sys:String x:Key="Str.ViewerSpr">{0}×{1} · {2} animation(er) · {3} riktning(ar) · {4} bildruta/bildrutor</sys:String>
     <sys:String x:Key="Str.ViewerAnimation">Animation:</sys:String>

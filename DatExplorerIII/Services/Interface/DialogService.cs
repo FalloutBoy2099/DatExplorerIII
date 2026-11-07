@@ -164,6 +164,12 @@ namespace DatExplorerIII.Services.Interface
 			new ViewerWindow(viewer) { Owner = Owner }.Show();
 		}
 
+		public void ShowContactSheet(ContactSheetViewModel sheet)
+		{
+			// Not modal: the user keeps browsing while the sheet stays open.
+			new ContactSheetWindow(sheet) { Owner = Owner }.Show();
+		}
+
 		public Boolean ShowSettings(SettingsDialogViewModel settings)
 		{
 			return new SettingsWindow(settings) { Owner = Owner }.ShowDialog() == true;

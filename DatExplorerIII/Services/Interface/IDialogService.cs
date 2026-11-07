@@ -54,6 +54,11 @@ namespace DatExplorerIII.Services.Interface
 		/// <summary>Opens a window that shows a file. The window loads what the viewer model is given.</summary>
 		void ShowViewer(ViewerViewModel viewer);
 
+		/// <summary>Opens a window that shows the pictures of a folder as small pictures. The window is not modal.</summary>
+		void ShowContactSheet(ContactSheetViewModel sheet)
+		{
+		}
+
 		/// <summary>Shows the settings window with the given values; returns true when the user accepted (the values were changed).</summary>
 		Boolean ShowSettings(SettingsDialogViewModel settings);
 

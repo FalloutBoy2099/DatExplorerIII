@@ -6,7 +6,9 @@ namespace DatExplorerIII.ViewModels.Main
 	using System.Threading.Tasks;
 	using Core;
 	using Models.Archives;
+	using Models.Interface;
 	using Services.Interface;
+	using Services.Media;
 	using Services.Platform;
 	using ViewModels.Viewer;
 
@@ -189,6 +191,28 @@ namespace DatExplorerIII.ViewModels.Main
 		{
 			if (SelectedViewableEntry is { } entry)
 				await ViewEntryAsync(entry);
+		}
+
+		/// <summary>Shows the pictures of the selected folder (not the ones of its subfolders) as small pictures side by side.</summary>
+		private void ShowContactSheet()
+		{
+			if (SelectedFolder is not { } folder)
+				return;
+
+			DatArchive archive = folder.Document.Archive;
+			List<DatEntry> pictures = archive.GetEntries(folder.Path)
+				.Where(entry => !entry.IsDamaged && ThumbnailMaker.CanMake(entry.Name))
+				.OrderBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase)
+				.ToList();
+			if (pictures.Count == 0)
+			{
+				_dialogs.ShowMessage(Title, Loc.Get("Str.ContactSheetEmpty"), DialogIcon.Information);
+				return;
+			}
+
+			String name = folder.IsRoot ? folder.Name : "\\" + folder.Path;
+			ContactSheetViewModel sheet = new(archive, pictures, Loc.Format("Str.ContactSheetTitle", name), entry => _ = ViewEntryAsync(entry));
+			_dialogs.ShowContactSheet(sheet);
 		}
 
 		/// <summary>Shows a file in a window of its own.</summary>

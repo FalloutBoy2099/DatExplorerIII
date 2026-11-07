@@ -98,6 +98,7 @@ namespace DatExplorerIII.ViewModels.Main
 			AssociateCommand = new RelayCommand(Associate);
 			AssociatePatchesCommand = new RelayCommand(AssociatePatches);
 			ChangeLanguageCommand = new RelayCommand(parameter => ChangeLanguage((String)parameter!));
+			ContactSheetCommand = new RelayCommand(ShowContactSheet, () => CanBrowse() && SelectedFolder != null);
 			ViewItemCommand = new AsyncRelayCommand(ViewSelectedItemAsync, _ => CanBrowse() && SelectedViewableEntry != null);
 			OpenExternalCommand = new AsyncRelayCommand(_ => OpenExternalAsync(SelectedItems.FirstOrDefault()), _ => CanBrowse() && SelectedItems.Count > 0);
 			SetDoubleClickCommand = new RelayCommand(parameter => SetDoubleClick((String)parameter!));
@@ -190,6 +191,9 @@ namespace DatExplorerIII.ViewModels.Main
 
 		/// <summary>Shows the selected file in a window of its own.</summary>
 		public ICommand ViewItemCommand { get; }
+
+		/// <summary>Shows the pictures of the selected folder as small pictures side by side.</summary>
+		public ICommand ContactSheetCommand { get; }
 
 		/// <summary>Opens the selected file with the program Windows associates with it.</summary>
 		public ICommand OpenExternalCommand { get; }

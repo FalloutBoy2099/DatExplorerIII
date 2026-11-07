@@ -66,10 +66,30 @@
                 <StackPanel Margin="0,0,14,4" Orientation="Horizontal">
                     <TextBlock Style="{StaticResource ToolbarLabel}" Text="{DynamicResource Str.ViewerZoom}" />
                     <ComboBox
+                        x:Name="ZoomBox"
                         MinWidth="76"
                         DisplayMemberPath="Display"
                         ItemsSource="{Binding ZoomOptions}"
                         SelectedItem="{Binding SelectedZoom}" />
+                </StackPanel>
+
+                <!--  The picture shown (the frame of an animation) can be saved as a PNG or copied.  -->
+                <StackPanel Margin="0,0,14,4" Orientation="Horizontal">
+                    <Button
+                        Height="{Binding ActualHeight, ElementName=ZoomBox}"
+                        Click="OnSavePng"
+                        AutomationProperties.Name="{DynamicResource Str.ViewerSavePng}"
+                        ToolTip="{DynamicResource Str.ViewerSavePng}">
+                        <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE74E;" />
+                    </Button>
+                    <Button
+                        Height="{Binding ActualHeight, ElementName=ZoomBox}"
+                        Margin="4,0,0,0"
+                        Click="OnCopyImage"
+                        AutomationProperties.Name="{DynamicResource Str.ViewerCopyImage}"
+                        ToolTip="{DynamicResource Str.ViewerCopyImage}">
+                        <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE8C8;" />
+                    </Button>
                 </StackPanel>
             </WrapPanel>
 

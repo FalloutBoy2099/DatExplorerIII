@@ -49,6 +49,8 @@
             </TreeView.InputBindings>
             <TreeView.ContextMenu>
                 <ContextMenu>
+                    <MenuItem Command="{Binding ContactSheetCommand}" Header="{DynamicResource Str.ContactSheet}" />
+                    <Separator />
                     <MenuItem Command="{Binding ExtractFolderCommand}" Header="{DynamicResource Str.ExtractFolder}" />
                     <MenuItem Command="{Binding ExtractAllCommand}" Header="{DynamicResource Str.ExtractAll}" />
                     <Separator />

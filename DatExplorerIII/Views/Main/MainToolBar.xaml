@@ -174,7 +174,7 @@
                 </TextBox.InputBindings>
             </TextBox>
             <Button
-                Height="24"
+                Height="{Binding ActualHeight, ElementName=SearchBox}"
                 Margin="4,0,0,0"
                 Padding="8,0"
                 Command="{Binding GlobalSearchCommand, Mode=OneTime}"
