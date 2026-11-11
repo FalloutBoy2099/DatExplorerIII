@@ -3,6 +3,7 @@ namespace DatExplorerIII.Formats.Graphics
 	using System;
 	using System.Buffers.Binary;
 	using System.IO;
+	using System.Threading;
 	using Models.Graphics;
 
 	/// <summary>
@@ -25,7 +26,7 @@ namespace DatExplorerIII.Formats.Graphics
 		}
 
 		/// <exception cref="InvalidDataException">The data is not a valid QOI file.</exception>
-		public static PixelImage Read(Byte[] data)
+		public static PixelImage Read(Byte[] data, CancellationToken cancellationToken = default)
 		{
 			if (!IsQoi(data) || data.Length < HeaderSize + EndMarkerSize)
 				throw new InvalidDataException("This is not a QOI picture.");
@@ -48,6 +49,9 @@ namespace DatExplorerIII.Formats.Graphics
 
 			for (Int32 i = 0; i < total; i++)
 			{
+				if ((i & 0xFFFF) == 0)
+					cancellationToken.ThrowIfCancellationRequested();
+
 				if (run > 0)
 				{
 					run--;

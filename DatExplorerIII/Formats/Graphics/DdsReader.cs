@@ -3,6 +3,7 @@ namespace DatExplorerIII.Formats.Graphics
 	using System;
 	using System.Buffers.Binary;
 	using System.IO;
+	using System.Threading;
 	using Models.Graphics;
 
 	/// <summary>
@@ -30,6 +31,16 @@ namespace DatExplorerIII.Formats.Graphics
 			Bc7,
 		}
 
+		/// <summary>A number of the header as a whole number; a header that holds one that is too large is not a valid file.</summary>
+		/// <exception cref="InvalidDataException">The number does not fit.</exception>
+		private static Int32 ToInt(UInt32 value)
+		{
+			if (value > Int32.MaxValue)
+				throw new InvalidDataException("The header of the texture holds a number that is impossible.");
+
+			return (Int32)value;
+		}
+
 		/// <summary>True when the data starts like a DDS file.</summary>
 		public static Boolean IsDds(ReadOnlySpan<Byte> data)
 		{
@@ -46,13 +57,13 @@ namespace DatExplorerIII.Formats.Graphics
 		}
 
 		/// <exception cref="InvalidDataException">The data is not a valid DDS file, or its format is not read.</exception>
-		public static PixelImage Read(Byte[] data)
+		public static PixelImage Read(Byte[] data, CancellationToken cancellationToken = default)
 		{
 			if (!IsDds(data))
 				throw new InvalidDataException("This is not a DDS picture.");
 
-			Int32 height = checked((Int32)BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(12)));
-			Int32 width = checked((Int32)BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(16)));
+			Int32 height = ToInt(BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(12)));
+			Int32 width = ToInt(BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(16)));
 			if (width <= 0 || height <= 0 || (Int64)width * height > MaxPixels)
 				throw new InvalidDataException("The size of the picture is impossible.");
 
@@ -61,9 +72,9 @@ namespace DatExplorerIII.Formats.Graphics
 
 			Byte[] pixels = new Byte[width * height * 4];
 			if (compression == Compression.None)
-				ReadMasked(data, dataStart, width, height, bits, masks, luminance, alphaOnly, pixels);
+				ReadMasked(data, dataStart, width, height, bits, masks, luminance, alphaOnly, pixels, cancellationToken);
 			else
-				ReadBlocks(data, dataStart, width, height, compression, pixels);
+				ReadBlocks(data, dataStart, width, height, compression, pixels, cancellationToken);
 
 			return new PixelImage(width, height, pixels);
 		}
@@ -93,7 +104,7 @@ namespace DatExplorerIII.Formats.Graphics
 
 			UInt32 flags = BinaryPrimitives.ReadUInt32LittleEndian(data[80..]);
 			UInt32 fourCc = BinaryPrimitives.ReadUInt32LittleEndian(data[84..]);
-			bits = checked((Int32)BinaryPrimitives.ReadUInt32LittleEndian(data[88..]));
+			bits = ToInt(BinaryPrimitives.ReadUInt32LittleEndian(data[88..]));
 			for (Int32 i = 0; i < 4; i++)
 			{
 				masks[i] = BinaryPrimitives.ReadUInt32LittleEndian(data[(92 + (i * 4))..]);
@@ -158,7 +169,7 @@ namespace DatExplorerIII.Formats.Graphics
 			return (flags & 0x40) != 0 || luminance || alphaOnly;
 		}
 
-		private static void ReadMasked(Byte[] data, Int32 start, Int32 width, Int32 height, Int32 bits, UInt32[] masks, Boolean luminance, Boolean alphaOnly, Byte[] pixels)
+		private static void ReadMasked(Byte[] data, Int32 start, Int32 width, Int32 height, Int32 bits, UInt32[] masks, Boolean luminance, Boolean alphaOnly, Byte[] pixels, CancellationToken token)
 		{
 			Int32 bytes = bits / 8;
 			Int64 needed = (Int64)width * height * bytes;
@@ -168,6 +179,9 @@ namespace DatExplorerIII.Formats.Graphics
 			Boolean hasAlpha = masks[3] != 0 || alphaOnly;
 			for (Int32 i = 0; i < width * height; i++)
 			{
+				if ((i & 0xFFFF) == 0)
+					token.ThrowIfCancellationRequested();
+
 				UInt32 value = 0;
 				for (Int32 b = 0; b < bytes; b++)
 				{
@@ -206,7 +220,7 @@ namespace DatExplorerIII.Formats.Graphics
 			return (Byte)((part * 255u) / max);
 		}
 
-		private static void ReadBlocks(Byte[] data, Int32 start, Int32 width, Int32 height, Compression compression, Byte[] pixels)
+		private static void ReadBlocks(Byte[] data, Int32 start, Int32 width, Int32 height, Compression compression, Byte[] pixels, CancellationToken token)
 		{
 			Int32 blockBytes = compression is Compression.Bc1 or Compression.Bc4 ? 8 : 16;
 			Int32 blocksWide = (width + 3) / 4;
@@ -219,6 +233,7 @@ namespace DatExplorerIII.Formats.Graphics
 			Span<Byte> green = stackalloc Byte[16];
 			for (Int32 by = 0; by < blocksHigh; by++)
 			{
+				token.ThrowIfCancellationRequested();
 				for (Int32 bx = 0; bx < blocksWide; bx++)
 				{
 					ReadOnlySpan<Byte> source = data.AsSpan(start + (((by * blocksWide) + bx) * blockBytes), blockBytes);

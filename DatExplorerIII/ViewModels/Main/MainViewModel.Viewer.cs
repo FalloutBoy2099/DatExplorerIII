@@ -193,25 +193,21 @@ namespace DatExplorerIII.ViewModels.Main
 				await ViewEntryAsync(entry);
 		}
 
-		/// <summary>Shows the pictures of the selected folder (not the ones of its subfolders) as small pictures side by side.</summary>
+		/// <summary>Shows the pictures of the selected folder as small pictures side by side (the window can add the ones of the subfolders).</summary>
 		private void ShowContactSheet()
 		{
 			if (SelectedFolder is not { } folder)
 				return;
 
 			DatArchive archive = folder.Document.Archive;
-			List<DatEntry> pictures = archive.GetEntries(folder.Path)
-				.Where(entry => !entry.IsDamaged && ThumbnailMaker.CanMake(entry.Name))
-				.OrderBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase)
-				.ToList();
-			if (pictures.Count == 0)
+			if (ContactSheetViewModel.FindPictures(archive, folder.Path, true).Count == 0)
 			{
 				_dialogs.ShowMessage(Title, Loc.Get("Str.ContactSheetEmpty"), DialogIcon.Information);
 				return;
 			}
 
 			String name = folder.IsRoot ? folder.Name : "\\" + folder.Path;
-			ContactSheetViewModel sheet = new(archive, pictures, Loc.Format("Str.ContactSheetTitle", name), entry => _ = ViewEntryAsync(entry));
+			ContactSheetViewModel sheet = new(archive, folder.Path, Loc.Format("Str.ContactSheetTitle", name), entry => _ = ViewEntryAsync(entry));
 			_dialogs.ShowContactSheet(sheet);
 		}
 

@@ -90,6 +90,25 @@
                         ToolTip="{DynamicResource Str.ViewerCopyImage}">
                         <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE8C8;" />
                     </Button>
+                    <!--  An animation can be saved as a GIF or as a PNG for each of its pictures.  -->
+                    <Button
+                        Height="{Binding ActualHeight, ElementName=ZoomBox}"
+                        Margin="4,0,0,0"
+                        Click="OnSaveGif"
+                        AutomationProperties.Name="{DynamicResource Str.ViewerSaveGif}"
+                        ToolTip="{DynamicResource Str.ViewerSaveGif}"
+                        Visibility="{Binding IsAnimated, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock FontSize="11" FontWeight="SemiBold" Text="GIF" />
+                    </Button>
+                    <Button
+                        Height="{Binding ActualHeight, ElementName=ZoomBox}"
+                        Margin="4,0,0,0"
+                        Click="OnSaveFrames"
+                        AutomationProperties.Name="{DynamicResource Str.ViewerSaveFrames}"
+                        ToolTip="{DynamicResource Str.ViewerSaveFrames}"
+                        Visibility="{Binding IsAnimated, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock FontSize="11" FontWeight="SemiBold" Text="PNG…" />
+                    </Button>
                 </StackPanel>
             </WrapPanel>
 

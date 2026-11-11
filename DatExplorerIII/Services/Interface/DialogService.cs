@@ -120,7 +120,7 @@ namespace DatExplorerIII.Services.Interface
 		public ComparisonSources? PickComparisonSources(String? left, String? right, IReadOnlyList<String> suggestions)
 		{
 			CompareSetupDialog dialog = new(Loc.Get("Str.CompareTitle"), left, right, suggestions) { Owner = Owner };
-			return dialog.ShowDialog() == true ? dialog.Sources : null;
+			return dialog.ShowDialog() == true ? dialog.GetSources() : null;
 		}
 
 		public IReadOnlyList<String> PickFiles(String? initialFolder)
@@ -156,6 +156,33 @@ namespace DatExplorerIII.Services.Interface
 		{
 			// Not modal: the list stays open while the user fixes the files.
 			new MsgIssuesWindow(issues) { Owner = Owner }.Show();
+		}
+
+		public String? PickSettingsFileToSave(String suggestedName)
+		{
+			SaveFileDialog dialog = new()
+			{
+				Title = Loc.Get("Str.ExportSettings"),
+				Filter = Loc.Get("Str.SettingsFilter"),
+				DefaultExt = ".json",
+				AddExtension = true,
+				OverwritePrompt = true,
+				FileName = suggestedName,
+			};
+
+			return dialog.ShowDialog(Owner) == true ? dialog.FileName : null;
+		}
+
+		public String? PickSettingsFileToOpen()
+		{
+			OpenFileDialog dialog = new()
+			{
+				Title = Loc.Get("Str.ImportSettings"),
+				Filter = Loc.Get("Str.SettingsFilter"),
+				CheckFileExists = true,
+			};
+
+			return dialog.ShowDialog(Owner) == true ? dialog.FileName : null;
 		}
 
 		public void ShowViewer(ViewerViewModel viewer)

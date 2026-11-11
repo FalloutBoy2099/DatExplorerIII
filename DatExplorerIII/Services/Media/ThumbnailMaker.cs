@@ -2,7 +2,7 @@ namespace DatExplorerIII.Services.Media
 {
 	using System;
 	using System.IO;
-	using Formats.Graphics;
+	using System.Threading;
 	using Models.Graphics;
 
 	/// <summary>
@@ -11,19 +11,8 @@ namespace DatExplorerIII.Services.Media
 	/// </summary>
 	public static class ThumbnailMaker
 	{
-		private static readonly String[] PictureExtensions =
-		[
-			".png", ".bmp", ".dib", ".jpg", ".jpeg", ".jpe", ".jfif", ".gif", ".tif", ".tiff", ".ico", ".wdp", ".jxr", ".pcx", ".tga", ".dds", ".webp", ".qoi",
-		];
-
 		/// <summary>True for a file a thumbnail can be made of.</summary>
-		public static Boolean CanMake(String fileName)
-		{
-			String extension = Path.GetExtension(fileName).ToLowerInvariant();
-			return Array.IndexOf(PictureExtensions, extension) >= 0 || IsSprite(extension) || extension is ".rix" or ".art" or ".zar";
-		}
-
-		private static Boolean IsSprite(String extension) => extension is ".frm" or ".fr0" or ".fr1" or ".fr2" or ".fr3" or ".fr4" or ".fr5";
+		public static Boolean CanMake(String fileName) => PictureLoader.CanLoad(fileName);
 
 		/// <summary>
 		/// Makes the thumbnail of a file.
@@ -31,39 +20,13 @@ namespace DatExplorerIII.Services.Media
 		/// <param name="palette">The palette of the sprites of Fallout (which is not in the file).</param>
 		/// <param name="size">The largest side of the thumbnail, in pixels.</param>
 		/// <exception cref="InvalidDataException">The file is not a picture that can be read.</exception>
-		public static PixelImage Make(String fileName, Byte[] data, Palette palette, Int32 size)
+		public static PixelImage Make(String fileName, Byte[] data, Palette palette, Int32 size, CancellationToken cancellationToken = default)
 		{
-			String extension = Path.GetExtension(fileName).ToLowerInvariant();
-			PixelImage picture;
-			if (IsSprite(extension))
-			{
-				FrmFrame frame = FrmReader.Read(data).Directions[0].Frames[0];
-				picture = ImageRenderer.Render(frame, frame.Width, frame.Height, palette);
-			}
-			else if (extension == ".art")
-			{
-				ArtImage art = ArtReader.Read(data);
-				FrmFrame frame = art.Image.Directions[0].Frames[0];
-				picture = ImageRenderer.Render(frame, frame.Width, frame.Height, art.Palettes.Count > 0 ? art.Palettes[0] : palette);
-			}
-			else if (extension == ".rix")
-			{
-				picture = ImageRenderer.Render(RixReader.Read(data));
-			}
-			else if (extension == ".zar")
-			{
-				picture = ImageRenderer.Render(ZarReader.Read(data));
-			}
-			else
-			{
-				picture = PictureDecoder.Decode(data, extension);
-			}
-
-			return Fit(picture, size);
+			return Fit(PictureLoader.Load(fileName, data, palette, cancellationToken), size, cancellationToken);
 		}
 
 		/// <summary>Shrinks a picture to fit a square (averaging the pixels it covers); a picture that fits is not enlarged.</summary>
-		public static PixelImage Fit(PixelImage source, Int32 size)
+		public static PixelImage Fit(PixelImage source, Int32 size, CancellationToken cancellationToken = default)
 		{
 			if (source.Width <= size && source.Height <= size)
 				return source;
@@ -74,6 +37,7 @@ namespace DatExplorerIII.Services.Media
 			Byte[] pixels = new Byte[width * height * 4];
 			for (Int32 y = 0; y < height; y++)
 			{
+				cancellationToken.ThrowIfCancellationRequested();
 				Int32 top = (Int32)((Int64)y * source.Height / height);
 				Int32 bottom = Math.Max(top + 1, (Int32)((Int64)(y + 1) * source.Height / height));
 				for (Int32 x = 0; x < width; x++)

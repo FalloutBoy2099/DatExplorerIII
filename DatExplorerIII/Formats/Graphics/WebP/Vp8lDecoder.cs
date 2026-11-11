@@ -3,6 +3,7 @@ namespace DatExplorerIII.Formats.Graphics.WebP
 	using System;
 	using System.Collections.Generic;
 	using System.IO;
+	using System.Threading;
 
 	/// <summary>
 	/// Decodes the lossless pictures of WebP (VP8L): a header, transforms (predictor, color, green, palette), then pixels coded with
@@ -20,10 +21,12 @@ namespace DatExplorerIII.Formats.Graphics.WebP
 		private static readonly Byte[] CodeLengthCodeOrder = [17, 18, 0, 1, 2, 3, 4, 5, 16, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 
 		private readonly BitReader _bits;
+		private readonly CancellationToken _token;
 
-		private Vp8lDecoder(Byte[] data, Int32 start, Int32 length)
+		private Vp8lDecoder(Byte[] data, Int32 start, Int32 length, CancellationToken token)
 		{
 			_bits = new BitReader(data, start, length);
+			_token = token;
 		}
 
 		/// <summary>Reads the size of a picture of a VP8L chunk.</summary>
@@ -45,17 +48,17 @@ namespace DatExplorerIII.Formats.Graphics.WebP
 
 		/// <summary>Decodes a lossless picture (a VP8L chunk with its header) into pixels ARGB.</summary>
 		/// <exception cref="InvalidDataException">The data is not a valid lossless picture.</exception>
-		public static UInt32[] Decode(Byte[] data, Int32 start, Int32 length, out Int32 width, out Int32 height)
+		public static UInt32[] Decode(Byte[] data, Int32 start, Int32 length, out Int32 width, out Int32 height, CancellationToken cancellationToken = default)
 		{
 			(width, height, _) = ReadHeader(data, start, length);
-			Vp8lDecoder decoder = new(data, start + 5, length - 5);
+			Vp8lDecoder decoder = new(data, start + 5, length - 5, cancellationToken);
 			return decoder.DecodeMainImage(width, height);
 		}
 
 		/// <summary>Decodes the lossless stream that holds the alpha plane of a picture (it has no header: the size comes from the picture).</summary>
-		public static UInt32[] DecodeHeaderless(Byte[] data, Int32 start, Int32 length, Int32 width, Int32 height)
+		public static UInt32[] DecodeHeaderless(Byte[] data, Int32 start, Int32 length, Int32 width, Int32 height, CancellationToken cancellationToken = default)
 		{
-			Vp8lDecoder decoder = new(data, start, length);
+			Vp8lDecoder decoder = new(data, start, length, cancellationToken);
 			return decoder.DecodeMainImage(width, height);
 		}
 
@@ -120,7 +123,7 @@ namespace DatExplorerIII.Formats.Graphics.WebP
 
 			for (Int32 i = transforms.Count - 1; i >= 0; i--)
 			{
-				pixels = ApplyInverse(transforms[i], pixels, ysize);
+				pixels = ApplyInverse(transforms[i], pixels, ysize, _token);
 			}
 
 			return pixels;
@@ -340,31 +343,39 @@ namespace DatExplorerIII.Formats.Graphics.WebP
 			}
 		}
 
-		/// <summary>A prefix code: the symbols are numbered in the order of the lengths of their codes, the codes themselves are canonical.</summary>
+		/// <summary>
+		/// A prefix code, read through two tables: the first one is indexed by the next 8 bits and gives the symbol of a short code at once,
+		/// or tells which table of the second level to look in, indexed by the bits that follow, for a longer one. The codes are canonical:
+		/// numbered in the order of their lengths, then of their symbols.
+		/// </summary>
 		private sealed class Prefix
 		{
-			private const Int32 FastBits = 8;
+			private const Int32 RootBits = 8;
 
-			private readonly Int32[] _count = new Int32[MaxCodeLength + 1];
-			private readonly Int32[] _symbols;
-			private readonly Int32[] _fast = new Int32[1 << FastBits];
+			/// <summary>A value of the table: the symbol and the length of its code ((symbol << 4) | length). Its size is the one the longest code needs, up to 8 bits.</summary>
+			private readonly Int32[] _root = [];
+			private readonly Int32 _rootBits;
+			private readonly Int32[] _second = [];
+			private readonly Int32 _secondBits;
 			private readonly Int32 _single = -1;
 
 			public Prefix(Int32[] lengths, Int32 size)
 			{
+				Int32[] count = new Int32[MaxCodeLength + 1];
 				Int32 used = 0;
 				Int32 last = 0;
+				Int32 longest = 0;
 				for (Int32 i = 0; i < size; i++)
 				{
 					if (lengths[i] > 0)
 					{
-						_count[lengths[i]]++;
+						count[lengths[i]]++;
 						used++;
 						last = i;
+						longest = Math.Max(longest, lengths[i]);
 					}
 				}
 
-				_symbols = new Int32[used];
 				if (used == 0)
 					throw new InvalidDataException("A code has no symbol.");
 
@@ -379,35 +390,68 @@ namespace DatExplorerIII.Formats.Graphics.WebP
 				Int32 left = 1;
 				for (Int32 length = 1; length <= MaxCodeLength; length++)
 				{
-					left = (left << 1) - _count[length];
+					left = (left << 1) - count[length];
 					if (left < 0)
 						throw new InvalidDataException("A code is over-subscribed.");
 
-					offsets[length + 1] = offsets[length] + _count[length];
+					offsets[length + 1] = offsets[length] + count[length];
 				}
 
 				if (left != 0)
 					throw new InvalidDataException("A code is incomplete.");
 
+				Int32[] symbols = new Int32[used];
 				for (Int32 i = 0; i < size; i++)
 				{
 					if (lengths[i] > 0)
-						_symbols[offsets[lengths[i]]++] = i;
+						symbols[offsets[lengths[i]]++] = i;
 				}
 
-				Array.Fill(_fast, -1);
+				// A code of one symbol (above) has no table, and a code of short symbols a small one: a file that has thousands of groups of
+				// codes does not take a table of 256 values for each of the five codes of each group.
+				_rootBits = Math.Min(longest, RootBits);
+				_root = new Int32[1 << _rootBits];
+				_secondBits = Math.Max(0, longest - RootBits);
+				Int32 secondSize = 1 << _secondBits;
+				if (_secondBits > 0)
+				{
+					// A table of the second level for each group of long codes that start with the same 8 bits: at most one for each long code.
+					Int32 longCodes = 0;
+					for (Int32 length = RootBits + 1; length <= MaxCodeLength; length++)
+					{
+						longCodes += count[length];
+					}
+
+					_second = new Int32[Math.Min(1 << RootBits, longCodes) * secondSize];
+				}
+
+				Array.Fill(_root, -1);
+				Int32 nextTable = 0;
 				Int32 code = 0;
 				Int32 index = 0;
 				for (Int32 length = 1; length <= MaxCodeLength; length++)
 				{
-					for (Int32 k = 0; k < _count[length]; k++)
+					for (Int32 k = 0; k < count[length]; k++)
 					{
-						if (length <= FastBits)
+						Int32 reversed = Reverse(code, length);
+						Int32 value = (symbols[index] << 4) | length;
+						if (length <= RootBits)
 						{
-							Int32 reversed = Reverse(code, length);
-							for (Int32 fill = reversed; fill < 1 << FastBits; fill += 1 << length)
+							for (Int32 fill = reversed; fill < 1 << _rootBits; fill += 1 << length)
+						{
+								_root[fill] = value;
+							}
+						}
+						else
+						{
+							Int32 slot = reversed & ((1 << RootBits) - 1);
+							if (_root[slot] == -1)
+								_root[slot] = -(nextTable++) - 2;
+
+							Int32 table = -_root[slot] - 2;
+							for (Int32 fill = reversed >> RootBits; fill < secondSize; fill += 1 << (length - RootBits))
 							{
-								_fast[fill] = (_symbols[index] << 4) | length;
+								_second[(table * secondSize) + fill] = value;
 							}
 						}
 
@@ -436,33 +480,12 @@ namespace DatExplorerIII.Formats.Graphics.WebP
 					return _single;
 
 				UInt32 peek = bits.Peek(MaxCodeLength);
-				Int32 entry = _fast[peek & ((1 << FastBits) - 1)];
-				if (entry >= 0)
-				{
-					bits.Skip(entry & 15);
-					return entry >> 4;
-				}
+				Int32 entry = _root[peek & ((1 << _rootBits) - 1)];
+				if (entry < -1)
+					entry = _second[((-entry - 2) << _secondBits) + (Int32)((peek >> RootBits) & ((1u << _secondBits) - 1))];
 
-				// A long code: walk the lengths one bit at a time.
-				Int32 code = 0;
-				Int32 first = 0;
-				Int32 index = 0;
-				for (Int32 length = 1; length <= MaxCodeLength; length++)
-				{
-					code |= (Int32)((peek >> (length - 1)) & 1);
-					Int32 count = _count[length];
-					if (code - count < first)
-					{
-						bits.Skip(length);
-						return _symbols[index + (code - first)];
-					}
-
-					index += count;
-					first = (first + count) << 1;
-					code <<= 1;
-				}
-
-				throw new InvalidDataException("A code of the picture is not valid.");
+				bits.Skip(entry & 15);
+				return entry >> 4;
 			}
 		}
 
@@ -480,8 +503,13 @@ namespace DatExplorerIII.Formats.Graphics.WebP
 			Int32 row = 0;
 			Group group = groups[0];
 
+			_token.ThrowIfCancellationRequested();
+			Int32 steps = 0;
 			while (position < total)
 			{
+				if ((++steps & 0x3FFF) == 0)
+					_token.ThrowIfCancellationRequested();
+
 				if (groupImage != null)
 					group = groups[groupImage[((row >> groupBits) * groupWidth) + (col >> groupBits)]];
 
@@ -573,7 +601,7 @@ namespace DatExplorerIII.Formats.Graphics.WebP
 
 		// ---- Inverse transforms ----------------------------------------------------------------------------------------------
 
-		private static UInt32[] ApplyInverse(Transform transform, UInt32[] pixels, Int32 height)
+		private static UInt32[] ApplyInverse(Transform transform, UInt32[] pixels, Int32 height, CancellationToken token)
 		{
 			Int32 width = transform.Width;
 			switch (transform.Type)
@@ -589,17 +617,17 @@ namespace DatExplorerIII.Formats.Graphics.WebP
 
 					return pixels;
 				case TransformType.Predictor:
-					InversePredictor(transform, pixels, width, height);
+					InversePredictor(transform, pixels, width, height, token);
 					return pixels;
 				case TransformType.CrossColor:
-					InverseCrossColor(transform, pixels, width, height);
+					InverseCrossColor(transform, pixels, width, height, token);
 					return pixels;
 				default:
-					return InverseColorIndexing(transform, pixels, width, height);
+					return InverseColorIndexing(transform, pixels, width, height, token);
 			}
 		}
 
-		private static UInt32[] InverseColorIndexing(Transform transform, UInt32[] packed, Int32 width, Int32 height)
+		private static UInt32[] InverseColorIndexing(Transform transform, UInt32[] packed, Int32 width, Int32 height, CancellationToken token)
 		{
 			UInt32[] output = new UInt32[width * height];
 			Int32 bits = transform.Bits;
@@ -609,6 +637,7 @@ namespace DatExplorerIII.Formats.Graphics.WebP
 			UInt32[] map = transform.Data;
 			for (Int32 y = 0; y < height; y++)
 			{
+				token.ThrowIfCancellationRequested();
 				for (Int32 x = 0; x < width; x++)
 				{
 					UInt32 value = (packed[(y * packedWidth) + (x >> bits)] >> 8) & 0xFF;
@@ -688,7 +717,7 @@ namespace DatExplorerIII.Formats.Graphics.WebP
 			};
 		}
 
-		private static void InversePredictor(Transform transform, UInt32[] data, Int32 width, Int32 height)
+		private static void InversePredictor(Transform transform, UInt32[] data, Int32 width, Int32 height, CancellationToken token)
 		{
 			Int32 bits = transform.Bits;
 			Int32 modesWidth = SubSampleSize(width, bits);
@@ -702,6 +731,7 @@ namespace DatExplorerIII.Formats.Graphics.WebP
 
 			for (Int32 y = 1; y < height; y++)
 			{
+				token.ThrowIfCancellationRequested();
 				Int32 row = y * width;
 				data[row] = AddPixels(data[row], data[row - width]);
 				for (Int32 x = 1; x < width; x++)
@@ -715,13 +745,14 @@ namespace DatExplorerIII.Formats.Graphics.WebP
 
 		private static Int32 ColorTransformDelta(SByte transformValue, SByte color) => (transformValue * color) >> 5;
 
-		private static void InverseCrossColor(Transform transform, UInt32[] data, Int32 width, Int32 height)
+		private static void InverseCrossColor(Transform transform, UInt32[] data, Int32 width, Int32 height, CancellationToken token)
 		{
 			Int32 bits = transform.Bits;
 			Int32 blocksWidth = SubSampleSize(width, bits);
 			UInt32[] elements = transform.Data;
 			for (Int32 y = 0; y < height; y++)
 			{
+				token.ThrowIfCancellationRequested();
 				for (Int32 x = 0; x < width; x++)
 				{
 					UInt32 element = elements[((y >> bits) * blocksWidth) + (x >> bits)];

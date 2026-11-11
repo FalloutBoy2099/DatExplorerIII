@@ -2,6 +2,7 @@ namespace DatExplorerIII.Formats.Graphics.WebP
 {
 	using System;
 	using System.IO;
+	using System.Threading;
 
 	/// <summary>
 	/// Decodes the key frames of VP8 (the lossy pictures of WebP) into planes Y, U and V: a header, the modes of prediction of the
@@ -183,6 +184,7 @@ namespace DatExplorerIII.Formats.Graphics.WebP
 		}
 
 		private readonly Byte[] _data;
+		private readonly CancellationToken _token;
 		private BoolReader _br = null!;
 		private readonly BoolReader[] _parts = new BoolReader[8];
 		private Int32 _partsMinusOne;
@@ -210,16 +212,17 @@ namespace DatExplorerIII.Formats.Graphics.WebP
 		private Int32 _skipProba;
 		private readonly FilterInfo[,] _filterStrengths = new FilterInfo[4, 2];
 
-		private Vp8Decoder(Byte[] data)
+		private Vp8Decoder(Byte[] data, CancellationToken token)
 		{
 			_data = data;
+			_token = token;
 		}
 
 		/// <summary>Decodes a VP8 frame (the content of a VP8 chunk).</summary>
 		/// <exception cref="InvalidDataException">The data is not a valid frame, or not a key frame that is shown.</exception>
-		public static Frame Decode(Byte[] data, Int32 start, Int32 size)
+		public static Frame Decode(Byte[] data, Int32 start, Int32 size, CancellationToken cancellationToken = default)
 		{
-			Vp8Decoder decoder = new(data);
+			Vp8Decoder decoder = new(data, cancellationToken);
 			return decoder.Run(start, size);
 		}
 
@@ -527,6 +530,7 @@ namespace DatExplorerIII.Formats.Graphics.WebP
 
 			for (Int32 mbY = 0; mbY < _mbH; mbY++)
 			{
+				_token.ThrowIfCancellationRequested();
 				BoolReader tokens = _parts[mbY & _partsMinusOne];
 				Array.Clear(_intraLeft);
 				for (Int32 mbX = 0; mbX < _mbW; mbX++)
@@ -1534,6 +1538,7 @@ namespace DatExplorerIII.Formats.Graphics.WebP
 			Int32 uvStride = frame.UvStride;
 			for (Int32 mbY = 0; mbY < _mbH; mbY++)
 			{
+				_token.ThrowIfCancellationRequested();
 				for (Int32 mbX = 0; mbX < _mbW; mbX++)
 				{
 					FilterInfo info = _filterInfo[(mbY * _mbW) + mbX];

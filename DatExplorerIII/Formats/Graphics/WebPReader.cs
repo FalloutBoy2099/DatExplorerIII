@@ -4,6 +4,7 @@ namespace DatExplorerIII.Formats.Graphics
 	using System.Buffers.Binary;
 	using System.Collections.Generic;
 	using System.IO;
+	using System.Threading;
 	using System.Text;
 	using Models.Graphics;
 	using WebP;
@@ -16,6 +17,15 @@ namespace DatExplorerIII.Formats.Graphics
 	{
 		/// <summary>The pictures larger than this (in pixels) are not decoded: they would take too much memory.</summary>
 		private const Int64 MaxPixels = 100L * 1024 * 1024;
+
+		/// <summary>
+		/// What the pictures of an animation may take together, in bytes: an animation is kept as whole canvases, one for each picture, so a
+		/// long one is cut after the pictures that fit (a hundred pictures of 1000 by 300 pixels).
+		/// </summary>
+		private const Int64 MaxAnimationBytes = 128L * 1024 * 1024;
+
+		/// <summary>What <see cref="Describe"/> says of a file that holds an animation.</summary>
+		public const String AnimatedDescription = "animated";
 
 		/// <summary>True when the data starts like a WebP file.</summary>
 		public static Boolean IsWebP(ReadOnlySpan<Byte> data)
@@ -43,7 +53,7 @@ namespace DatExplorerIII.Formats.Graphics
 						return kind.Length > 0 ? kind : "lossless";
 					case "ANIM":
 					case "ANMF":
-						kind = "animated";
+						kind = AnimatedDescription;
 						break;
 					default:
 						break;
@@ -60,14 +70,14 @@ namespace DatExplorerIII.Formats.Graphics
 		}
 
 		/// <exception cref="InvalidDataException">The data is not a valid WebP file.</exception>
-		public static PixelImage Read(Byte[] data)
+		public static PixelImage Read(Byte[] data, CancellationToken cancellationToken = default)
 		{
 			if (!IsWebP(data))
 				throw new InvalidDataException("This is not a WebP picture.");
 
 			try
 			{
-				return ReadChunks(data);
+				return ReadChunks(data, cancellationToken);
 			}
 			catch (Exception exception) when (exception is IndexOutOfRangeException or ArgumentException or OverflowException)
 			{
@@ -83,19 +93,27 @@ namespace DatExplorerIII.Formats.Graphics
 		/// <summary>One picture of an animation, as the whole canvas, and how long it stays (in milliseconds).</summary>
 		public sealed record WebPFrame(PixelImage Image, Int32 Duration);
 
+		/// <summary>The pictures of an animation, and how many times it plays (0 for ever).</summary>
+		public sealed record WebPAnimation(IReadOnlyList<WebPFrame> Frames, Int32 LoopCount);
+
 		/// <summary>
 		/// Reads every picture of an animation, each one as the whole canvas (the frames are drawn over the previous ones, with their
 		/// blending and disposal, as the reference decoder does). A picture that is not animated gives one frame.
 		/// </summary>
 		/// <exception cref="InvalidDataException">The data is not a valid WebP file.</exception>
-		public static IReadOnlyList<WebPFrame> ReadFrames(Byte[] data)
+		public static IReadOnlyList<WebPFrame> ReadFrames(Byte[] data, CancellationToken cancellationToken = default) => ReadAnimation(data, cancellationToken).Frames;
+
+		/// <summary>The pictures of an animation (see <see cref="ReadFrames"/>) and how many times it plays.</summary>
+		/// <exception cref="InvalidDataException">The data is not a valid WebP file.</exception>
+		public static WebPAnimation ReadAnimation(Byte[] data, CancellationToken cancellationToken = default)
 		{
 			if (!IsWebP(data))
 				throw new InvalidDataException("This is not a WebP picture.");
 
 			try
 			{
-				return Parse(data, Int32.MaxValue);
+				IReadOnlyList<WebPFrame> frames = Parse(data, Int32.MaxValue, out Int32 loopCount, cancellationToken);
+				return new WebPAnimation(frames, loopCount);
 			}
 			catch (Exception exception) when (exception is IndexOutOfRangeException or ArgumentException or OverflowException)
 			{
@@ -103,10 +121,11 @@ namespace DatExplorerIII.Formats.Graphics
 			}
 		}
 
-		private static PixelImage ReadChunks(Byte[] data) => Parse(data, 1)[0].Image;
+		private static PixelImage ReadChunks(Byte[] data, CancellationToken token) => Parse(data, 1, out _, token)[0].Image;
 
-		private static IReadOnlyList<WebPFrame> Parse(Byte[] data, Int32 maxFrames)
+		private static IReadOnlyList<WebPFrame> Parse(Byte[] data, Int32 maxFrames, out Int32 loopCount, CancellationToken token)
 		{
+			loopCount = 0;
 			Int32 canvasWidth = 0;
 			Int32 canvasHeight = 0;
 			Chunk? alpha = null;
@@ -130,16 +149,22 @@ namespace DatExplorerIII.Formats.Graphics
 					case "ALPH":
 						alpha = new Chunk(id, start, size);
 						break;
+					case "ANIM":
+						// The color of the background (not used: the canvas starts clear), then the number of loops.
+						if (size >= 6)
+							loopCount = data[start + 4] | (data[start + 5] << 8);
+
+						break;
 					case "VP8 ":
 					case "VP8L":
 						if (frames.Count == 0)
-							return [new WebPFrame(DecodeImage(data, new Chunk(id, start, size), alpha), 0)];
+							return [new WebPFrame(DecodeImage(data, new Chunk(id, start, size), alpha, token), 0)];
 
 						break;
 					case "ANMF":
 						frames.Add(ReadFrameInfo(data, start, size));
 						if (frames.Count >= maxFrames)
-							return Compose(data, canvasWidth, canvasHeight, frames);
+							return Compose(data, canvasWidth, canvasHeight, frames, token);
 
 						break;
 					default:
@@ -152,7 +177,7 @@ namespace DatExplorerIII.Formats.Graphics
 			if (frames.Count == 0)
 				throw new InvalidDataException("The WebP picture holds no image.");
 
-			return Compose(data, canvasWidth, canvasHeight, frames);
+			return Compose(data, canvasWidth, canvasHeight, frames, token);
 		}
 
 		private static FrameInfo ReadFrameInfo(Byte[] data, Int32 start, Int32 size)
@@ -216,7 +241,7 @@ namespace DatExplorerIII.Formats.Graphics
 			canvas[offset + 3] = (Byte)alpha;
 		}
 
-		private static IReadOnlyList<WebPFrame> Compose(Byte[] data, Int32 canvasWidth, Int32 canvasHeight, List<FrameInfo> infos)
+		private static IReadOnlyList<WebPFrame> Compose(Byte[] data, Int32 canvasWidth, Int32 canvasHeight, List<FrameInfo> infos, CancellationToken token)
 		{
 			if (canvasWidth <= 0 || canvasHeight <= 0)
 				throw new InvalidDataException("The canvas of the animation has no size.");
@@ -225,8 +250,8 @@ namespace DatExplorerIII.Formats.Graphics
 				throw new InvalidDataException("The picture is too large.");
 
 			Int32 canvasBytes = canvasWidth * canvasHeight * 4;
-			// The frames are kept whole: past this size the animation is cut.
-			Int32 limit = (Int32)Math.Max(1, Math.Min(Int32.MaxValue, 400L * 1024 * 1024 / canvasBytes));
+			// The frames are kept whole: past the memory they may take the animation is cut.
+			Int32 limit = (Int32)Math.Max(1, Math.Min(Int32.MaxValue, MaxAnimationBytes / canvasBytes));
 			Byte[] canvas = new Byte[canvasBytes];
 			Byte[] disposed = new Byte[canvasBytes];
 			List<WebPFrame> result = [];
@@ -238,7 +263,8 @@ namespace DatExplorerIII.Formats.Graphics
 			for (Int32 n = 0; n < infos.Count && n < limit; n++)
 			{
 				FrameInfo frame = infos[n];
-				PixelImage image = DecodeImage(data, frame.Image, frame.Alpha);
+				token.ThrowIfCancellationRequested();
+				PixelImage image = DecodeImage(data, frame.Image, frame.Alpha, token);
 				if (image.Width != frame.Width || image.Height != frame.Height || frame.X + frame.Width > canvasWidth || frame.Y + frame.Height > canvasHeight)
 					throw new InvalidDataException("A frame does not fit the canvas.");
 
@@ -292,7 +318,7 @@ namespace DatExplorerIII.Formats.Graphics
 			return result;
 		}
 
-		private static PixelImage DecodeImage(Byte[] data, Chunk image, Chunk? alpha)
+		private static PixelImage DecodeImage(Byte[] data, Chunk image, Chunk? alpha, CancellationToken token)
 		{
 			if (image.Id == "VP8L")
 			{
@@ -300,7 +326,7 @@ namespace DatExplorerIII.Formats.Graphics
 				if ((Int64)width * height > MaxPixels)
 					throw new InvalidDataException("The picture is too large.");
 
-				UInt32[] argb = Vp8lDecoder.Decode(data, image.Start, image.Size, out _, out _);
+				UInt32[] argb = Vp8lDecoder.Decode(data, image.Start, image.Size, out _, out _, token);
 				Byte[] pixels = new Byte[width * height * 4];
 				for (Int32 i = 0; i < argb.Length; i++)
 				{
@@ -318,14 +344,14 @@ namespace DatExplorerIII.Formats.Graphics
 			if ((Int64)lossyWidth * lossyHeight > MaxPixels)
 				throw new InvalidDataException("The picture is too large.");
 
-			Vp8Decoder.Frame frame = Vp8Decoder.Decode(data, image.Start, image.Size);
-			Byte[]? alphaPlane = alpha is { } chunk ? DecodeAlpha(data, chunk, lossyWidth, lossyHeight) : null;
+			Vp8Decoder.Frame frame = Vp8Decoder.Decode(data, image.Start, image.Size, token);
+			Byte[]? alphaPlane = alpha is { } chunk ? DecodeAlpha(data, chunk, lossyWidth, lossyHeight, token) : null;
 			return new PixelImage(lossyWidth, lossyHeight, ToBgra(frame, alphaPlane));
 		}
 
 		// ---- Transparency of the lossy pictures ------------------------------------------------------------------------------
 
-		private static Byte[] DecodeAlpha(Byte[] data, Chunk chunk, Int32 width, Int32 height)
+		private static Byte[] DecodeAlpha(Byte[] data, Chunk chunk, Int32 width, Int32 height, CancellationToken token)
 		{
 			if (chunk.Size < 1)
 				throw new InvalidDataException("The transparency is incomplete.");
@@ -343,7 +369,7 @@ namespace DatExplorerIII.Formats.Graphics
 			}
 			else if (method == 1)
 			{
-				UInt32[] argb = Vp8lDecoder.DecodeHeaderless(data, chunk.Start + 1, chunk.Size - 1, width, height);
+				UInt32[] argb = Vp8lDecoder.DecodeHeaderless(data, chunk.Start + 1, chunk.Size - 1, width, height, token);
 				for (Int32 i = 0; i < plane.Length; i++)
 				{
 					plane[i] = (Byte)(argb[i] >> 8);

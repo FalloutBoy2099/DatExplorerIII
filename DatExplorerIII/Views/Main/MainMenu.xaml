@@ -69,6 +69,7 @@
             <MenuItem Command="{Binding ExtractItemsCommand}" InputGestureText="{DynamicResource Str.GestureExtract}" Header="{Binding ExtractItemsText}" />
             <MenuItem Command="{Binding ExtractFolderCommand}" Header="{DynamicResource Str.ExtractFolder}" />
             <MenuItem Command="{Binding ExtractAllCommand}" InputGestureText="{DynamicResource Str.GestureExtractAll}" Header="{DynamicResource Str.ExtractAll}" />
+            <MenuItem Command="{Binding ExportPngCommand}" Header="{DynamicResource Str.ExportPng}" />
             <Separator />
             <MenuItem Header="{DynamicResource Str.ExtractMode}">
                 <MenuItem
@@ -260,6 +261,8 @@
             <MenuItem Command="{Binding Comparison.CloseComparisonCommand}" Header="{DynamicResource Str.CompareClose}" />
             <Separator />
             <MenuItem Command="{Binding SettingsCommand}" InputGestureText="{DynamicResource Str.GestureSettings}" Header="{DynamicResource Str.Settings}" />
+            <MenuItem Command="{Binding ExportSettingsCommand}" Header="{DynamicResource Str.ExportSettings}" />
+            <MenuItem Command="{Binding ImportSettingsCommand}" Header="{DynamicResource Str.ImportSettings}" />
         </MenuItem>
         <MenuItem Header="{DynamicResource Str.Help}">
             <MenuItem Command="{Binding AssociateCommand}" Header="{DynamicResource Str.Associate}" />

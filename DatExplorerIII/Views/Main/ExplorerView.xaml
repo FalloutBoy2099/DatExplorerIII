@@ -50,6 +50,7 @@
             <TreeView.ContextMenu>
                 <ContextMenu>
                     <MenuItem Command="{Binding ContactSheetCommand}" Header="{DynamicResource Str.ContactSheet}" />
+                    <MenuItem Command="{Binding ExportPngCommand}" Header="{DynamicResource Str.ExportPng}" />
                     <Separator />
                     <MenuItem Command="{Binding ExtractFolderCommand}" Header="{DynamicResource Str.ExtractFolder}" />
                     <MenuItem Command="{Binding ExtractAllCommand}" Header="{DynamicResource Str.ExtractAll}" />
@@ -118,6 +119,7 @@
                         Command="{Binding ExtractItemsCommand}"
                         Header="{Binding ExtractItemsText}"
                         ToolTip="{DynamicResource Str.ExtractFilesTip}" />
+                    <MenuItem Command="{Binding ExportPngCommand}" Header="{DynamicResource Str.ExportPng}" />
                     <Separator />
                     <MenuItem
                         Command="{Binding ImportFilesCommand}"

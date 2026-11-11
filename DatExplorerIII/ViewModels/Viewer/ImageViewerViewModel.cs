@@ -51,6 +51,9 @@ namespace DatExplorerIII.ViewModels.Viewer
 		/// <summary>The pictures of an animation that is made of whole pictures (a WebP), and how long each one stays.</summary>
 		private IReadOnlyList<PixelImage> _frames = Array.Empty<PixelImage>();
 		private IReadOnlyList<Int32> _frameDurations = Array.Empty<Int32>();
+		/// <summary>How many times the animation of whole pictures plays (0 for ever), and how many times it played.</summary>
+		private Int32 _loopCount;
+		private Int32 _loopsDone;
 		private IReadOnlyList<PaletteChoice> _paletteChoices = Array.Empty<PaletteChoice>();
 		private PaletteChoice? _selectedPalette;
 		private Int32 _direction;
@@ -238,7 +241,7 @@ namespace DatExplorerIII.ViewModels.Viewer
 				if (HasFrames && value >= 0 && value < DirectionCount && value != _direction)
 				{
 					_direction = value;
-					_frame = 0;
+					CurrentFrame = 0;
 					OnPropertyChanged();
 					OnPropertyChanged(nameof(SelectedDirectionNumber));
 					RenderCurrent();
@@ -466,16 +469,58 @@ namespace DatExplorerIII.ViewModels.Viewer
 
 		/// <summary>Shows an animation made of whole pictures (an animated WebP) and starts it.</summary>
 		/// <param name="durations">How long each picture stays, in milliseconds.</param>
-		public void ShowFrames(IReadOnlyList<PixelImage> frames, IReadOnlyList<Int32> durations, String info)
+		public void ShowFrames(IReadOnlyList<PixelImage> frames, IReadOnlyList<Int32> durations, String info, Int32 loopCount = 0)
 		{
 			Reset();
 			_frames = frames;
 			_frameDurations = durations;
+			_loopCount = loopCount;
+			_loopsDone = 0;
 			OnAnimationChanged();
 			Info = info;
 			RenderCurrent();
 			if (IsAnimated)
 				TogglePlay();
+		}
+
+		/// <summary>
+		/// The pictures of the animation that is shown (the direction that is shown, for a sprite), each one as a whole picture, and how long
+		/// each stays in milliseconds; null when the picture is not an animation.
+		/// </summary>
+		public (IReadOnlyList<PixelImage> Frames, IReadOnlyList<Int32> Durations, Int32 LoopCount)? GetAnimation()
+		{
+			if (!IsAnimated)
+				return null;
+
+			if (_frames.Count > 0)
+				return (_frames, _frameDurations, _loopCount);
+
+			List<PixelImage> pictures = [];
+			Int32 duration;
+			if (_collection != null && _sequence != null)
+			{
+				for (Int32 i = 0; i < _sequence.Frames.Count; i++)
+				{
+					pictures.Add(ImageRenderer.Render(_collection, _collection.GetFrame(_direction, _sequence.Frames[i])));
+				}
+
+				duration = 1000 / SpriteFramesPerSecond;
+			}
+			else if (_animation != null && _selectedPalette != null)
+			{
+				foreach (FrmFrame frame in _animation.Directions[_direction].Frames)
+				{
+					pictures.Add(ImageRenderer.Render(frame, _canvasWidth, _canvasHeight, _selectedPalette.Palette));
+				}
+
+				duration = 1000 / (_animation.FramesPerSecond > 0 ? Math.Min(_animation.FramesPerSecond, 30) : 10);
+			}
+			else
+			{
+				return null;
+			}
+
+			return (pictures, pictures.Select(_ => duration).ToList(), 0);
 		}
 
 		/// <summary>Shows a full screen picture.</summary>
@@ -540,6 +585,8 @@ namespace DatExplorerIII.ViewModels.Viewer
 			_cache.Clear();
 			_frames = Array.Empty<PixelImage>();
 			_frameDurations = Array.Empty<Int32>();
+			_loopCount = 0;
+			_loopsDone = 0;
 			_animation = null;
 			_sprite = null;
 			_sequence = null;
@@ -624,6 +671,14 @@ namespace DatExplorerIII.ViewModels.Viewer
 				return;
 
 			Int32 next = _frame + step;
+
+			// An animation that has a number of loops stops on its last picture after them.
+			if (wrap && _frames.Count > 0 && _loopCount > 0 && next >= FrameCount && ++_loopsDone >= _loopCount)
+			{
+				Stop();
+				return;
+			}
+
 			if (wrap || next < 0 || next >= FrameCount)
 				next = ((next % FrameCount) + FrameCount) % FrameCount;
 
@@ -640,6 +695,11 @@ namespace DatExplorerIII.ViewModels.Viewer
 
 			if (_frames.Count > 0)
 			{
+				// Played again after its loops: from its first picture.
+				_loopsDone = 0;
+				if (_loopCount > 0 && _frame == FrameCount - 1)
+					CurrentFrame = 0;
+
 				_timer.Interval = TimeSpan.FromMilliseconds(Math.Max(MinFrameMilliseconds, _frameDurations[_frame]));
 			}
 			else

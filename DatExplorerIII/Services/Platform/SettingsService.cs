@@ -9,82 +9,95 @@ namespace DatExplorerIII.Services.Platform
 	using Services.Interface;
 
 	/// <summary>
-	/// User preferences, stored as JSON in the roaming application data folder.
+	/// User preferences, kept in the registry (HKEY_CURRENT_USER\SOFTWARE\FALLOUT\DatExplorerIII). The first time, the preferences that
+	/// were kept in a JSON file in the roaming application data folder are brought into the registry.
 	/// </summary>
 	public sealed class SettingsService
 	{
 		private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
-		private readonly String _path;
+		private readonly ISettingsStore _store;
 
 		/// <summary>The name of the folder of the settings when the program was called DatExplorerMk2.</summary>
 		private const String LegacyFolderName = "DatExplorerMk2";
 
 		public SettingsService()
 			: this(
-				Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DatExplorerIII"),
-				Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), LegacyFolderName))
+				new RegistrySettingsStore(),
+				// The files of the earlier versions are only looked at when the registry holds no settings yet: made at each start, the store
+				// of files would copy the file of the oldest name into the application data folder again and again.
+				new LazySettingsStore(() => new FileSettingsStore(
+					Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DatExplorerIII"),
+					Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), LegacyFolderName))))
 		{ }
 
+		/// <summary>Preferences kept in a JSON file of a folder (nothing is imported).</summary>
 		/// <param name="folder">Where the settings are kept.</param>
 		/// <param name="legacyFolder">Where the settings of the former name of the program are; they are copied the first time, when there are none in <paramref name="folder"/>.</param>
 		public SettingsService(String folder, String? legacyFolder)
+			: this(new FileSettingsStore(folder, legacyFolder), null)
+		{ }
+
+		/// <param name="store">Where the preferences are kept.</param>
+		/// <param name="importFrom">Where the preferences of an earlier version are: read once, when <paramref name="store"/> holds none.</param>
+		public SettingsService(ISettingsStore store, ISettingsStore? importFrom)
 		{
-			_path = Path.Combine(folder, "settings.json");
-			if (legacyFolder != null)
-				CopyLegacySettings(Path.Combine(legacyFolder, "settings.json"));
+			_store = store;
+			if (!store.Exists && importFrom?.Read() is { } earlier)
+			{
+				// What is brought over is cleaned like what is read, then written to its new place.
+				store.Write(JsonSerializer.Serialize(Parse(earlier), JsonOptions));
+			}
 
 			Data = Load();
-		}
-
-		private void CopyLegacySettings(String legacyPath)
-		{
-			try
-			{
-				if (!File.Exists(_path) && File.Exists(legacyPath))
-				{
-					Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-					File.Copy(legacyPath, _path);
-				}
-			}
-			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-			{
-				// The preferences are a convenience: the defaults are used.
-			}
 		}
 
 		public SettingsData Data { get; }
 
 		public void Save()
 		{
+			_store.Write(JsonSerializer.Serialize(Data, JsonOptions));
+		}
+
+		/// <summary>The settings as JSON text, to keep them in a file or to take them to another computer.</summary>
+		public String Export()
+		{
+			return JsonSerializer.Serialize(Data, JsonOptions);
+		}
+
+		/// <summary>
+		/// Replaces the settings with the ones of JSON text (as <see cref="Export"/> writes it) and keeps them. A setting that is missing or
+		/// not valid in the text gets its default value, as when the settings are read. Nothing changes when the text is not an object of settings.
+		/// </summary>
+		/// <returns>False when the text is not JSON, or not an object.</returns>
+		public Boolean TryImport(String json)
+		{
 			try
 			{
-				Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-
-				// Written aside then put in place: a crash or a full disk in the middle leaves the previous settings, not half a file.
-				String temporary = _path + ".tmp";
-				File.WriteAllText(temporary, JsonSerializer.Serialize(Data, JsonOptions));
-				File.Move(temporary, _path, true);
+				using JsonDocument document = JsonDocument.Parse(json);
+				if (document.RootElement.ValueKind != JsonValueKind.Object)
+					return false;
 			}
-			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+			catch (JsonException)
 			{
-				// Preferences are a convenience: losing them must not disturb the user.
+				return false;
 			}
+
+			// The settings that the program holds are the same objects everywhere: their values are replaced, not the object.
+			SettingsData imported = Parse(json);
+			foreach (PropertyInfo property in typeof(SettingsData).GetProperties(BindingFlags.Public | BindingFlags.Instance))
+			{
+				if (property.CanRead && property.CanWrite)
+					property.SetValue(Data, property.GetValue(imported));
+			}
+
+			Save();
+			return true;
 		}
 
 		private SettingsData Load()
 		{
-			try
-			{
-				if (File.Exists(_path))
-					return Parse(File.ReadAllText(_path));
-			}
-			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-			{
-				// The file cannot be read: the defaults are used.
-			}
-
-			return new SettingsData();
+			return _store.Read() is { } json ? Parse(json) : new SettingsData();
 		}
 
 		/// <summary>

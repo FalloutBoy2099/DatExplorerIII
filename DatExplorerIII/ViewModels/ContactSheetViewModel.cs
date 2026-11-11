@@ -20,8 +20,7 @@ namespace DatExplorerIII.ViewModels
 	public sealed class ContactSheetItem : ObservableObject
 	{
 		private readonly ContactSheetViewModel _sheet;
-		private PixelImage? _thumbnail;
-		private Boolean _started;
+		private Boolean _loading;
 		private Boolean _failed;
 
 		public ContactSheetItem(ContactSheetViewModel sheet, DatEntry entry)
@@ -43,31 +42,40 @@ namespace DatExplorerIII.ViewModels
 			private set => SetProperty(ref _failed, value);
 		}
 
-		/// <summary>The small picture; null until it is made (asking for it starts the work).</summary>
+		/// <summary>
+		/// The small picture; null until it is made (asking for it starts the work). The pictures are kept by the cache of the thumbnails,
+		/// not by the item: one that was dropped from it is made again when it is shown again.
+		/// </summary>
 		public PixelImage? Thumbnail
 		{
 			get
 			{
-				if (!_started)
+				if (_sheet.Cache.TryGet(Entry, out PixelImage? picture))
+					return picture;
+
+				if (!_loading && !_failed)
 				{
-					_started = true;
+					_loading = true;
 					_ = LoadAsync();
 				}
 
-				return _thumbnail;
+				return null;
 			}
 		}
 
 		private async Task LoadAsync()
 		{
 			PixelImage? thumbnail = await _sheet.MakeThumbnailAsync(Entry);
+			_loading = false;
 			if (thumbnail == null)
 			{
-				IsFailed = true;
+				// A sheet that was closed gave up the work: the picture did not fail.
+				if (!_sheet.IsClosed)
+					IsFailed = true;
+
 				return;
 			}
 
-			_thumbnail = thumbnail;
 			OnPropertyChanged(nameof(Thumbnail));
 		}
 	}
@@ -78,37 +86,161 @@ namespace DatExplorerIII.ViewModels
 	/// </summary>
 	public sealed class ContactSheetViewModel : ObservableObject, IDisposable
 	{
-		/// <summary>The largest side of a thumbnail, in pixels.</summary>
-		public const Int32 ThumbnailSize = 112;
+		/// <summary>The largest side of a thumbnail, in pixels: the pictures are made this size and shown smaller when the user asks.</summary>
+		public const Int32 ThumbnailSize = 160;
+
+		public const Int32 MinimumDisplaySize = 64;
+
+		private const Int32 DefaultDisplaySize = 112;
 
 		private readonly DatArchive _archive;
+		private readonly String _folder;
 		private readonly Action<DatEntry> _open;
 		private readonly SemaphoreSlim _gate = new(2);
 		private readonly CancellationTokenSource _cancellation = new();
 		private readonly Lazy<Palette> _palette;
+		private readonly Dictionary<DatEntry, ContactSheetItem> _known = [];
+		private List<DatEntry>? _direct;
+		private List<DatEntry>? _under;
+		private volatile Boolean _closed;
 		private ContactSheetItem? _selectedItem;
+		private IReadOnlyList<ContactSheetItem> _items = Array.Empty<ContactSheetItem>();
+		private Boolean _includeSubfolders;
+		private String _filter = String.Empty;
+		private Int32 _displaySize = DefaultDisplaySize;
 
-		public ContactSheetViewModel(DatArchive archive, IReadOnlyList<DatEntry> pictures, String title, Action<DatEntry> open)
+		/// <param name="folder">The folder of the archive whose pictures are shown ("" for the whole archive).</param>
+		/// <param name="cache">Where the thumbnails are kept (the cache the program shares, unless given).</param>
+		public ContactSheetViewModel(DatArchive archive, String folder, String title, Action<DatEntry> open, ThumbnailCache? cache = null)
 		{
+			Cache = cache ?? ThumbnailCache.Shared;
 			_archive = archive;
+			_folder = folder;
 			_open = open;
 			Title = title;
-			Items = pictures.Select(entry => new ContactSheetItem(this, entry)).ToList();
-			Caption = Loc.Format("Str.ContactSheetCount", pictures.Count);
-			_palette = new Lazy<Palette>(FindPalette, LazyThreadSafetyMode.ExecutionAndPublication);
+			_palette = new Lazy<Palette>(() => PictureLoader.FindPalette(archive), LazyThreadSafetyMode.ExecutionAndPublication);
 			OpenCommand = new RelayCommand(Open, parameter => (parameter as ContactSheetItem ?? SelectedItem) != null);
+
+			// A folder that holds pictures only in its subfolders starts with them shown.
+			_includeSubfolders = Pictures(false).Count == 0;
+			Refresh();
+		}
+
+		/// <summary>The pictures of a folder of an archive (and of its subfolders when asked), by folder then name.</summary>
+		public static List<DatEntry> FindPictures(DatArchive archive, String folder, Boolean includeSubfolders)
+		{
+			IEnumerable<DatEntry> entries = includeSubfolders ? archive.GetEntriesUnder(folder) : archive.GetEntries(folder);
+			return entries
+				.Where(entry => !entry.IsDamaged && ThumbnailMaker.CanMake(entry.Name))
+				.OrderBy(entry => entry.Directory, StringComparer.CurrentCultureIgnoreCase)
+				.ThenBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase)
+				.ToList();
+		}
+
+		/// <summary>
+		/// The pictures of the folder, found once for each way of looking (with the subfolders or not) and kept: the filter only picks
+		/// among them, so that typing in it does not look through the archive again. They are the ones of the archive when the sheet opened.
+		/// </summary>
+		private List<DatEntry> Pictures(Boolean includeSubfolders)
+		{
+			if (includeSubfolders)
+				return _under ??= FindPictures(_archive, _folder, true);
+
+			return _direct ??= FindPictures(_archive, _folder, false);
 		}
 
 		public String Title { get; }
 
-		public String Caption { get; }
+		/// <summary>True once the sheet is closed: nothing more is read for it.</summary>
+		internal Boolean IsClosed => _closed;
 
-		public IReadOnlyList<ContactSheetItem> Items { get; }
+		/// <summary>Where the thumbnails are kept.</summary>
+		internal ThumbnailCache Cache { get; }
+
+		/// <summary>How many pictures are shown.</summary>
+		public String Caption => Loc.Format("Str.ContactSheetCount", Items.Count);
+
+		/// <summary>The pictures that are shown: the ones that match the filter. It is a new list each time it changes.</summary>
+		public IReadOnlyList<ContactSheetItem> Items
+		{
+			get => _items;
+			private set
+			{
+				if (SetProperty(ref _items, value))
+					OnPropertyChanged(nameof(Caption));
+			}
+		}
+
+		/// <summary>Whether the pictures of the subfolders are shown too.</summary>
+		public Boolean IncludeSubfolders
+		{
+			get => _includeSubfolders;
+			set
+			{
+				if (SetProperty(ref _includeSubfolders, value))
+					Refresh();
+			}
+		}
+
+		/// <summary>Only the pictures whose name has this text in it are shown (the case does not matter).</summary>
+		public String Filter
+		{
+			get => _filter;
+			set
+			{
+				if (SetProperty(ref _filter, value ?? String.Empty))
+					Refresh();
+			}
+		}
+
+		/// <summary>The size the thumbnails are shown at, in pixels (from <see cref="MinimumDisplaySize"/> to <see cref="ThumbnailSize"/>).</summary>
+		public Int32 DisplaySize
+		{
+			get => _displaySize;
+			set
+			{
+				if (SetProperty(ref _displaySize, Math.Clamp(value, MinimumDisplaySize, ThumbnailSize)))
+				{
+					OnPropertyChanged(nameof(CellWidth));
+					OnPropertyChanged(nameof(CellHeight));
+					// The panel measures its items again when the list is a new one.
+					Items = _items.ToList();
+				}
+			}
+		}
+
+		public Double CellWidth => _displaySize + 16;
+
+		public Double CellHeight => _displaySize + 38;
 
 		public ContactSheetItem? SelectedItem
 		{
 			get => _selectedItem;
 			set => SetProperty(ref _selectedItem, value);
+		}
+
+		private void Refresh()
+		{
+			String filter = _filter.Trim();
+			List<ContactSheetItem> items = [];
+			foreach (DatEntry entry in Pictures(_includeSubfolders))
+			{
+				if (filter.Length > 0 && entry.Name.IndexOf(filter, StringComparison.CurrentCultureIgnoreCase) < 0)
+					continue;
+
+				// An item that was shown before keeps its thumbnail.
+				if (!_known.TryGetValue(entry, out ContactSheetItem? item))
+				{
+					item = new ContactSheetItem(this, entry);
+					_known[entry] = item;
+				}
+
+				items.Add(item);
+			}
+
+			Items = items;
+			if (_selectedItem != null && !items.Contains(_selectedItem))
+				SelectedItem = null;
 		}
 
 		/// <summary>Opens the picture (the parameter, or the selected one) in the viewer.</summary>
@@ -120,28 +252,12 @@ namespace DatExplorerIII.ViewModels
 				_open(item.Entry);
 		}
 
-		/// <summary>The palette of the sprites of Fallout: color.pal of the archive, else the one the program holds.</summary>
-		private Palette FindPalette()
-		{
-			DatEntry? file = _archive.Entries.FirstOrDefault(entry => !entry.IsDamaged && entry.Name.Equals("color.pal", StringComparison.OrdinalIgnoreCase));
-			if (file != null)
-			{
-				try
-				{
-					return PaletteReader.Read(_archive.ReadData(file));
-				}
-				catch (Exception exception) when (exception is InvalidDataException or DatException or IOException)
-				{
-					// The palette of the game is used.
-				}
-			}
-
-			return DefaultPalette.Palette;
-		}
-
 		/// <summary>Makes the thumbnail of a file; null when it cannot be made.</summary>
 		internal async Task<PixelImage?> MakeThumbnailAsync(DatEntry entry)
 		{
+			if (_closed)
+				return null;
+
 			CancellationToken token = _cancellation.Token;
 			try
 			{
@@ -154,7 +270,9 @@ namespace DatExplorerIII.ViewModels
 							if (entry.IsDamaged || entry.UnpackedSize > PreviewLimits.For(entry.Name))
 								return null;
 
-							return ThumbnailMaker.Make(entry.Name, _archive.ReadData(entry), _palette.Value, ThumbnailSize);
+							PixelImage picture = ThumbnailMaker.Make(entry.Name, _archive.ReadData(entry), _palette.Value, ThumbnailSize, token);
+							Cache.Add(entry, picture);
+							return picture;
 						},
 						token);
 				}
@@ -173,11 +291,14 @@ namespace DatExplorerIII.ViewModels
 			}
 		}
 
+		/// <summary>
+		/// Stops the reading of the pictures. The semaphore and the source of the cancellation are not disposed: a picture that is being
+		/// made still releases the one and reads the other when it ends, and neither holds anything that needs to be freed.
+		/// </summary>
 		public void Dispose()
 		{
+			_closed = true;
 			_cancellation.Cancel();
-			_cancellation.Dispose();
-			_gate.Dispose();
 		}
 	}
 }

@@ -2,6 +2,7 @@ namespace DatExplorerIII.ViewModels.Main
 {
 	using System;
 	using System.Collections.Generic;
+	using System.IO;
 	using System.Threading.Tasks;
 	using Models.Comparison;
 	using Models.GameFiles;
@@ -106,6 +107,54 @@ namespace DatExplorerIII.ViewModels.Main
 			Preview.ShowSubtitles = _settings.Data.ShowSubtitles;
 			Preview.OpenUnknownAsText = _settings.Data.UnknownExtensionsAsText;
 			Comparison.ApplySubtitles();
+		}
+
+		/// <summary>Writes the settings to a JSON file the user chooses.</summary>
+		internal void ExportSettings()
+		{
+			String? path = _dialogs.PickSettingsFileToSave("DatExplorerIII-settings.json");
+			if (path == null)
+				return;
+
+			try
+			{
+				File.WriteAllText(path, _settings.Export());
+				StatusText = Loc.Format("Str.SettingsExported", path);
+			}
+			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+			{
+				_dialogs.ShowError(exception.Message);
+			}
+		}
+
+		/// <summary>
+		/// Replaces the settings with the ones of a JSON file the user chooses (after a question). They are kept at once; the windows show them
+		/// the next time the program starts.
+		/// </summary>
+		internal void ImportSettings()
+		{
+			String? path = _dialogs.PickSettingsFileToOpen();
+			if (path == null)
+				return;
+
+			String json;
+			try
+			{
+				json = File.ReadAllText(path);
+			}
+			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+			{
+				_dialogs.ShowError(exception.Message);
+				return;
+			}
+
+			if (!_dialogs.Confirm(Title, Loc.Get("Str.SettingsImportQuestion"), DialogIcon.Question))
+				return;
+
+			if (_settings.TryImport(json))
+				_dialogs.ShowMessage(Title, Loc.Get("Str.SettingsImported"), DialogIcon.Information);
+			else
+				_dialogs.ShowError(Loc.Format("Str.SettingsImportInvalid", path));
 		}
 
 		/// <summary>Opens the settings window; when the user accepts, the changes apply at once.</summary>

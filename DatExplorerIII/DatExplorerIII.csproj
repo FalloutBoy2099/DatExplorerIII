@@ -2,7 +2,7 @@
 
 	<PropertyGroup>
 		<OutputType>WinExe</OutputType>
-		<TargetFramework>net10.0-windows</TargetFramework>
+		<TargetFramework>net11.0-windows7.0</TargetFramework>
 		<UseWPF>true</UseWPF>
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>disable</ImplicitUsings>
@@ -19,8 +19,8 @@
 		<EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
 		<AnalysisLevel>latest</AnalysisLevel>
 		<NoWarn>$(NoWarn);WPF0001</NoWarn>
-		<AssemblyVersion>2026.10.28.14</AssemblyVersion>
-		<FileVersion>2026.10.28.14</FileVersion>
+		<AssemblyVersion>2026.11.10.19</AssemblyVersion>
+		<FileVersion>2026.11.10.19</FileVersion>
 	</PropertyGroup>
 
 	<ItemGroup>

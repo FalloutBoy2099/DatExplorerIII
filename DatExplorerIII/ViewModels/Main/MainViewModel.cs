@@ -98,6 +98,9 @@ namespace DatExplorerIII.ViewModels.Main
 			AssociateCommand = new RelayCommand(Associate);
 			AssociatePatchesCommand = new RelayCommand(AssociatePatches);
 			ChangeLanguageCommand = new RelayCommand(parameter => ChangeLanguage((String)parameter!));
+			ExportSettingsCommand = new RelayCommand(ExportSettings, () => !Busy.IsBusy);
+			ImportSettingsCommand = new RelayCommand(ImportSettings, () => !Busy.IsBusy);
+			ExportPngCommand = new AsyncRelayCommand(ExportPngAsync, _ => CanExportPng());
 			ContactSheetCommand = new RelayCommand(ShowContactSheet, () => CanBrowse() && SelectedFolder != null);
 			ViewItemCommand = new AsyncRelayCommand(ViewSelectedItemAsync, _ => CanBrowse() && SelectedViewableEntry != null);
 			OpenExternalCommand = new AsyncRelayCommand(_ => OpenExternalAsync(SelectedItems.FirstOrDefault()), _ => CanBrowse() && SelectedItems.Count > 0);
@@ -191,6 +194,15 @@ namespace DatExplorerIII.ViewModels.Main
 
 		/// <summary>Shows the selected file in a window of its own.</summary>
 		public ICommand ViewItemCommand { get; }
+
+		/// <summary>Writes the settings to a file.</summary>
+		public ICommand ExportSettingsCommand { get; }
+
+		/// <summary>Replaces the settings with the ones of a file.</summary>
+		public ICommand ImportSettingsCommand { get; }
+
+		/// <summary>Writes the selected pictures (or the ones of the selected folder) as PNG files.</summary>
+		public ICommand ExportPngCommand { get; }
 
 		/// <summary>Shows the pictures of the selected folder as small pictures side by side.</summary>
 		public ICommand ContactSheetCommand { get; }

@@ -84,6 +84,100 @@ namespace DatExplorerIII.Tests
 		}
 
 		[Fact]
+		public void Sheet_ShowsTheSubfoldersAndFiltersByName()
+		{
+			String folder = Path.Combine(_root, "pics.dat");
+			Directory.CreateDirectory(Path.Combine(folder, "art", "inven"));
+			File.WriteAllBytes(Path.Combine(folder, "art", "hero.pcx"), Pcx(8, 8, 1, 90));
+			File.WriteAllBytes(Path.Combine(folder, "art", "inven", "sword.pcx"), Pcx(8, 8, 1, 90));
+			File.WriteAllBytes(Path.Combine(folder, "art", "inven", "helmet.pcx"), Pcx(8, 8, 1, 90));
+			File.WriteAllText(Path.Combine(folder, "art", "notes.txt"), "not a picture");
+
+			using DatArchive archive = DatArchive.OpenFolder(folder);
+			using ContactSheetViewModel sheet = new(archive, "art", "sheet", _ => { });
+
+			// Only the pictures of the folder itself, until the subfolders are asked for.
+			Assert.Equal(["hero.pcx"], sheet.Items.Select(item => item.Name));
+			sheet.IncludeSubfolders = true;
+			Assert.Equal(["hero.pcx", "helmet.pcx", "sword.pcx"], sheet.Items.Select(item => item.Name));
+
+			sheet.Filter = "HE";
+			Assert.Equal(["hero.pcx", "helmet.pcx"], sheet.Items.Select(item => item.Name));
+			sheet.Filter = "zzz";
+			Assert.Empty(sheet.Items);
+			sheet.Filter = String.Empty;
+			Assert.Equal(3, sheet.Items.Count);
+		}
+
+		[Fact]
+		public void Sheet_StartsWithTheSubfolders_WhenTheFolderHoldsNoPictureItself()
+		{
+			String folder = Path.Combine(_root, "pics.dat");
+			Directory.CreateDirectory(Path.Combine(folder, "art", "inven"));
+			File.WriteAllBytes(Path.Combine(folder, "art", "inven", "sword.pcx"), Pcx(8, 8, 1, 90));
+
+			using DatArchive archive = DatArchive.OpenFolder(folder);
+			using ContactSheetViewModel sheet = new(archive, "art", "sheet", _ => { });
+			Assert.True(sheet.IncludeSubfolders);
+			Assert.Single(sheet.Items);
+		}
+
+		[Fact]
+		public void Sheet_KeepsTheSizeOfTheThumbnailsBetweenItsLimits()
+		{
+			using DatArchive archive = DatArchive.OpenFolder(Path.Combine(_root, "pics.dat"));
+			using ContactSheetViewModel sheet = new(archive, "art", "sheet", _ => { });
+			sheet.DisplaySize = 5;
+			Assert.Equal(ContactSheetViewModel.MinimumDisplaySize, sheet.DisplaySize);
+			sheet.DisplaySize = 1000;
+			Assert.Equal(ContactSheetViewModel.ThumbnailSize, sheet.DisplaySize);
+			Assert.True(sheet.CellWidth > sheet.DisplaySize);
+		}
+
+		[Fact]
+		public async Task Sheet_ClosedWhileItWorks_DoesNotFailThePictureNorThrow()
+		{
+			String folder = Path.Combine(_root, "pics.dat");
+			for (Int32 i = 0; i < 6; i++)
+			{
+				File.WriteAllBytes(Path.Combine(folder, "art", $"p{i}.pcx"), Pcx(400, 300, 1, 90));
+			}
+
+			TaskScheduler.UnobservedTaskException += OnUnobserved;
+			try
+			{
+				using DatArchive archive = DatArchive.OpenFolder(folder);
+				ContactSheetViewModel sheet = new(archive, "art", "sheet", _ => { }, new ThumbnailCache());
+				foreach (ContactSheetItem item in sheet.Items)
+				{
+					_ = item.Thumbnail;
+				}
+
+				// Closed while the loads run: nothing is thrown, a picture that was given up is not marked as failed, and asking for
+				// a thumbnail afterwards does nothing.
+				sheet.Dispose();
+				await Task.Delay(300);
+				GC.Collect();
+				GC.WaitForPendingFinalizers();
+				Assert.True(sheet.IsClosed);
+				Assert.Empty(_unobserved);
+				Assert.All(sheet.Items, item => Assert.False(item.IsFailed));
+				Assert.Null(await sheet.MakeThumbnailAsync(sheet.Items[0].Entry));
+			}
+			finally
+			{
+				TaskScheduler.UnobservedTaskException -= OnUnobserved;
+			}
+		}
+
+		private readonly System.Collections.Generic.List<Exception> _unobserved = [];
+
+		private void OnUnobserved(Object? sender, UnobservedTaskExceptionEventArgs e)
+		{
+			_unobserved.Add(e.Exception);
+		}
+
+		[Fact]
 		public async Task Sheet_MakesTheThumbnailsOfTheItemsThatAreAskedFor()
 		{
 			String folder = Path.Combine(_root, "pics.dat");
@@ -92,9 +186,8 @@ namespace DatExplorerIII.Tests
 			File.WriteAllBytes(Path.Combine(folder, "art", "broken.pcx"), [0x0A, 5, 1, 8, 1, 2, 3]);
 
 			using DatArchive archive = DatArchive.OpenFolder(folder);
-			DatEntry[] entries = archive.GetEntries("art").OrderBy(entry => entry.Name).ToArray();
 			DatEntry? opened = null;
-			using ContactSheetViewModel sheet = new(archive, entries, "sheet", entry => opened = entry);
+			using ContactSheetViewModel sheet = new(archive, "art", "sheet", entry => opened = entry);
 			Assert.Equal(3, sheet.Items.Count);
 
 			// The thumbnails are made when they are first asked for.
@@ -115,7 +208,7 @@ namespace DatExplorerIII.Tests
 			Assert.Null(broken.Thumbnail);
 			Assert.Equal(10, small.Thumbnail!.Width);
 			Assert.Equal(ContactSheetViewModel.ThumbnailSize, wide.Thumbnail!.Width);
-			Assert.Equal(37, wide.Thumbnail.Height);
+			Assert.Equal(53, wide.Thumbnail.Height);
 
 			sheet.OpenCommand.Execute(small);
 			Assert.Equal("small.pcx", opened?.Name);

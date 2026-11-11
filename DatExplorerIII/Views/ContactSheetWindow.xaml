@@ -49,24 +49,24 @@
 
         <DataTemplate x:Key="SheetItem">
             <Grid
-                Width="132"
-                Height="152"
+                Width="{Binding DataContext.CellWidth, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                Height="{Binding DataContext.CellHeight, RelativeSource={RelativeSource AncestorType=ListBox}}"
                 Margin="2"
                 Background="Transparent"
                 ToolTip="{Binding ToolTip}">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="116" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <Border
-                    Width="116"
-                    Height="116"
+                    Width="{Binding DataContext.DisplaySize, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                    Height="{Binding DataContext.DisplaySize, RelativeSource={RelativeSource AncestorType=ListBox}}"
                     HorizontalAlignment="Center"
                     Background="{StaticResource CheckerBrush}"
                     CornerRadius="3">
                     <Image
                         behaviors:PixelImageSource.Image="{Binding Thumbnail}"
-                        RenderOptions.BitmapScalingMode="NearestNeighbor"
+                        RenderOptions.BitmapScalingMode="HighQuality"
                         SnapsToDevicePixels="True"
                         Stretch="Uniform"
                         StretchDirection="DownOnly" />
@@ -89,10 +89,42 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <TextBlock
-            Margin="0,0,0,8"
-            Opacity="0.75"
-            Text="{Binding Caption}" />
+        <WrapPanel Margin="0,0,0,8">
+            <CheckBox
+                Margin="0,0,16,4"
+                VerticalAlignment="Center"
+                Content="{DynamicResource Str.ContactSheetSubfolders}"
+                IsChecked="{Binding IncludeSubfolders}" />
+            <StackPanel Margin="0,0,16,4" Orientation="Horizontal">
+                <TextBlock
+                    Margin="0,0,6,0"
+                    VerticalAlignment="Center"
+                    Text="{DynamicResource Str.ContactSheetFilter}" />
+                <TextBox Width="160" Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+            <StackPanel Margin="0,0,16,4" Orientation="Horizontal">
+                <TextBlock
+                    Margin="0,0,6,0"
+                    VerticalAlignment="Center"
+                    Text="{DynamicResource Str.ContactSheetSize}" />
+                <Slider
+                    Width="140"
+                    VerticalAlignment="Center"
+                    IsSnapToTickEnabled="True"
+                    LargeChange="16"
+                    Maximum="160"
+                    Minimum="64"
+                    SmallChange="8"
+                    TickFrequency="8"
+                    Value="{Binding DisplaySize}" />
+            </StackPanel>
+            <TextBlock
+                Margin="0,0,0,4"
+                VerticalAlignment="Center"
+                Opacity="0.75"
+                Text="{Binding Caption}" />
+        </WrapPanel>
+
         <ListBox
             Grid.Row="1"
             behaviors:ItemActivation.Command="{Binding OpenCommand, Mode=OneTime}"

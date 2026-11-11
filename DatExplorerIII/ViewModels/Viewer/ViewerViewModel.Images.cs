@@ -23,12 +23,6 @@ namespace DatExplorerIII.ViewModels.Viewer
 		/// <summary>The palettes of an archive that are offered for its pictures.</summary>
 		private const Int32 MaxPalettes = 24;
 
-		/// <summary>The extensions of the usual picture files, which are recognized by their content.</summary>
-		private static readonly HashSet<String> PictureExtensions = new(StringComparer.OrdinalIgnoreCase)
-		{
-			".pcx", ".tga", ".png", ".bmp", ".dib", ".jpg", ".jpeg", ".jpe", ".jfif", ".gif", ".tif", ".tiff", ".ico", ".wdp", ".jxr", ".dds", ".webp", ".qoi",
-		};
-
 		private static Boolean IsPaletteFile(String fileName)
 		{
 			return fileName.EndsWith(".pal", StringComparison.OrdinalIgnoreCase) || fileName.EndsWith(".act", StringComparison.OrdinalIgnoreCase);
@@ -152,24 +146,25 @@ namespace DatExplorerIII.ViewModels.Viewer
 					: Loc.Format("Str.ViewerFontFon", font.Glyphs.Count, font.Height, font.Spacing);
 				OnUi(() => Image.ShowBitmap(sheet, info));
 			}
-			else if (PictureExtensions.Contains(extension))
+			else if (PictureFormats.IsPictureFile(fileName))
 			{
 				// The format is recognized by the content, so that a file with a wrong extension is shown anyway.
-				String? format = PictureDecoder.Detect(data, extension);
-				if (format == "WebP (animated)")
+				PictureFormat? format = PictureDecoder.Detect(data, extension);
+				if (format is { IsAnimated: true })
 				{
 					// An animation: every picture is made at once, then it plays.
-					IReadOnlyList<WebPReader.WebPFrame> pictures = WebPReader.ReadFrames(data);
-					String animationInfo = Loc.Format("Str.ViewerImageFormat", pictures[0].Image.Width, pictures[0].Image.Height, format);
+					WebPReader.WebPAnimation animation = WebPReader.ReadAnimation(data, token);
+					IReadOnlyList<WebPReader.WebPFrame> pictures = animation.Frames;
+					String animationInfo = Loc.Format("Str.ViewerImageFormat", pictures[0].Image.Width, pictures[0].Image.Height, format.Value);
 					List<PixelImage> images = pictures.Select(frame => frame.Image).ToList();
 					List<Int32> durations = pictures.Select(frame => frame.Duration).ToList();
-					OnUi(() => Image.ShowFrames(images, durations, animationInfo));
+					OnUi(() => Image.ShowFrames(images, durations, animationInfo, animation.LoopCount));
 					OnUi(() => Show(FileViewerKind.Image, String.Empty));
 					return;
 				}
 
-				PixelImage bitmap = PictureDecoder.Decode(data, extension);
-				String info = format == null ? Loc.Format("Str.ViewerImageSize", bitmap.Width, bitmap.Height) : Loc.Format("Str.ViewerImageFormat", bitmap.Width, bitmap.Height, format);
+				PixelImage bitmap = PictureDecoder.Decode(data, extension, token);
+				String info = format is { } known ? Loc.Format("Str.ViewerImageFormat", bitmap.Width, bitmap.Height, known) : Loc.Format("Str.ViewerImageSize", bitmap.Width, bitmap.Height);
 				OnUi(() => Image.ShowBitmap(bitmap, info));
 			}
 			else

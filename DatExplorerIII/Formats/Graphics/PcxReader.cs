@@ -3,6 +3,7 @@ namespace DatExplorerIII.Formats.Graphics
 	using System;
 	using System.Buffers.Binary;
 	using System.IO;
+	using System.Threading;
 	using Models.Graphics;
 
 	/// <summary>
@@ -25,7 +26,7 @@ namespace DatExplorerIII.Formats.Graphics
 		}
 
 		/// <exception cref="InvalidDataException">The data is not a valid PCX file.</exception>
-		public static PixelImage Read(Byte[] data)
+		public static PixelImage Read(Byte[] data, CancellationToken cancellationToken = default)
 		{
 			if (!IsPcx(data))
 				throw new InvalidDataException("This is not a PCX picture.");
@@ -81,6 +82,7 @@ namespace DatExplorerIII.Formats.Graphics
 			Byte[] pixels = new Byte[width * height * 4];
 			for (Int32 y = 0; y < height; y++)
 			{
+				cancellationToken.ThrowIfCancellationRequested();
 				Int32 row = y * rowSize;
 				for (Int32 x = 0; x < width; x++)
 				{

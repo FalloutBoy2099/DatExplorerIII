@@ -3,6 +3,7 @@ namespace DatExplorerIII.Formats.Graphics
 	using System;
 	using System.Buffers.Binary;
 	using System.IO;
+	using System.Threading;
 	using Models.Graphics;
 
 	/// <summary>
@@ -41,7 +42,7 @@ namespace DatExplorerIII.Formats.Graphics
 		}
 
 		/// <exception cref="InvalidDataException">The data is not a valid TGA file.</exception>
-		public static PixelImage Read(Byte[] data)
+		public static PixelImage Read(Byte[] data, CancellationToken cancellationToken = default)
 		{
 			if (!IsTga(data))
 				throw new InvalidDataException("This is not a TGA picture.");
@@ -136,6 +137,7 @@ namespace DatExplorerIII.Formats.Graphics
 			Byte[] color = new Byte[4];
 			for (Int32 y = 0; y < height; y++)
 			{
+				cancellationToken.ThrowIfCancellationRequested();
 				Int32 targetY = topToBottom ? y : height - 1 - y;
 				for (Int32 x = 0; x < width; x++)
 				{

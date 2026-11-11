@@ -69,7 +69,8 @@ namespace DatExplorerIII.Tests
 		{
 			List<String> lines = Lines("Str.Edit");
 			Int32 extractAll = lines.IndexOf("ExtractAll");
-			Assert.Equal(["ExtractAll", "-", "ExtractMode", "-", "ImportFiles"], lines.Skip(extractAll).Take(5));
+			// The export as PNG comes with the extractions.
+			Assert.Equal(["ExtractAll", "ExportPng", "-", "ExtractMode", "-", "ImportFiles"], lines.Skip(extractAll).Take(6));
 
 			// The three ways to extract, in the order asked.
 			XDocument window = XDocument.Load(Path.Combine(SolutionFolder(), "DatExplorerIII", "Views", "Main", "MainMenu.xaml"));
@@ -92,7 +93,7 @@ namespace DatExplorerIII.Tests
 		{
 			Assert.Equal(
 				[
-					"VerifyIntegrity", "ShowProblems", "RemoveDamaged", "MsgScanCommand", "-", "Compare", "CompareClose", "-", "Settings",
+					"VerifyIntegrity", "ShowProblems", "RemoveDamaged", "MsgScanCommand", "-", "Compare", "CompareClose", "-", "Settings", "ExportSettings", "ImportSettings",
 				],
 				Lines("Str.Tools"));
 		}

@@ -54,6 +54,12 @@ namespace DatExplorerIII.Services.Interface
 		/// <summary>Opens a window that shows a file. The window loads what the viewer model is given.</summary>
 		void ShowViewer(ViewerViewModel viewer);
 
+		/// <summary>Asks for the file the settings are written to; null when the user gives up.</summary>
+		String? PickSettingsFileToSave(String suggestedName) => null;
+
+		/// <summary>Asks for the file the settings are read from; null when the user gives up.</summary>
+		String? PickSettingsFileToOpen() => null;
+
 		/// <summary>Opens a window that shows the pictures of a folder as small pictures. The window is not modal.</summary>
 		void ShowContactSheet(ContactSheetViewModel sheet)
 		{

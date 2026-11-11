@@ -37,7 +37,8 @@ namespace DatExplorerIII.Views
 			Loaded += (_, _) => (String.IsNullOrWhiteSpace(LeftBox.Text) ? LeftBox : RightBox).Focus();
 		}
 
-		public ComparisonSources Sources => new(LeftBox.Text.Trim(), RightBox.Text.Trim());
+		/// <summary>The two sources as they are typed (a new object each time: it is made when the dialog is accepted).</summary>
+		public ComparisonSources GetSources() => new(LeftBox.Text.Trim(), RightBox.Text.Trim());
 
 		private static Boolean Exists(String path) => File.Exists(path) || Directory.Exists(path);
 
@@ -70,7 +71,7 @@ namespace DatExplorerIII.Views
 			if (ErrorText == null || OkButton == null || LeftInfo == null || RightInfo == null)
 				return;
 
-			ComparisonSources sources = Sources;
+			ComparisonSources sources = GetSources();
 			LeftInfo.Text = Describe(sources.Left);
 			RightInfo.Text = Describe(sources.Right);
 

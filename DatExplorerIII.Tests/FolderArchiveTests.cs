@@ -313,7 +313,9 @@ namespace DatExplorerIII.Tests
 
 			public IReadOnlyList<String> PickFiles(String? initialFolder) => [];
 
-			public String? PickFolder(String title, String? initialFolder) => null;
+			public String? FolderChoice { get; set; }
+
+			public String? PickFolder(String title, String? initialFolder) => FolderChoice;
 
 			public void ShowSearchResults(String title, IReadOnlyList<DatEntry> results, Action<DatEntry> goTo)
 			{ }
@@ -374,6 +376,56 @@ namespace DatExplorerIII.Tests
 			Assert.True(File.Exists(target));
 			Assert.Equal(target, viewModel.RecentFiles[0]);
 			Assert.True(Directory.Exists(folder));
+		}
+
+		/// <summary>A PCX of 256 colors: a picture of one color.</summary>
+		private static Byte[] OneColorPcx(Int32 width, Int32 height, Byte red)
+		{
+			Byte[] header = new Byte[128];
+			header[0] = 0x0A;
+			header[1] = 5;
+			header[2] = 1;
+			header[3] = 8;
+			System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(8), (UInt16)(width - 1));
+			System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(10), (UInt16)(height - 1));
+			header[65] = 1;
+			System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(66), (UInt16)width);
+			Byte[] palette = new Byte[769];
+			palette[0] = 0x0C;
+			palette[1] = red;
+			return [.. header, .. new Byte[width * height], .. palette];
+		}
+
+		[Fact]
+		public async Task ViewModel_ExportsThePicturesOfAFolderAsPng()
+		{
+			String folder = Path.Combine(_root, "pics.dat");
+			Directory.CreateDirectory(Path.Combine(folder, "art", "inven"));
+			File.WriteAllBytes(Path.Combine(folder, "art", "inven", "a.pcx"), OneColorPcx(6, 4, 200));
+			File.WriteAllBytes(Path.Combine(folder, "art", "b.pcx"), OneColorPcx(3, 3, 100));
+			File.WriteAllBytes(Path.Combine(folder, "art", "broken.pcx"), [0x0A, 5, 1, 8, 1, 2]);
+			File.WriteAllText(Path.Combine(folder, "art", "notes.txt"), "not a picture");
+			String destination = Path.Combine(_root, "png");
+			FakeDialogs dialogs = new() { FolderChoice = destination };
+			MainViewModel viewModel = CreateViewModel(dialogs);
+			await viewModel.OpenFilesAsync([folder]);
+			viewModel.SelectFolder(viewModel.Roots[0]);
+
+			Assert.True(viewModel.ExportPngCommand.CanExecute(null));
+			await viewModel.ExportPngAsync(null);
+
+			// The folders of the archive are kept; the picture that cannot be read is told, the text is not a picture.
+			String a = Path.Combine(destination, "art", "inven", "a.png");
+			String b = Path.Combine(destination, "art", "b.png");
+			Assert.True(File.Exists(a));
+			Assert.True(File.Exists(b));
+			Assert.False(File.Exists(Path.Combine(destination, "art", "notes.png")));
+			Assert.False(File.Exists(Path.Combine(destination, "art", "broken.png")));
+			DatExplorerIII.Models.Graphics.PixelImage picture = DatExplorerIII.Services.Media.PictureDecoder.Decode(File.ReadAllBytes(a), ".png");
+			Assert.Equal(6, picture.Width);
+			Assert.Equal(4, picture.Height);
+			Assert.Equal(200, picture.Pixels[2]);
+			Assert.Contains(dialogs.Messages, message => message.Contains("broken.pcx", StringComparison.OrdinalIgnoreCase));
 		}
 
 		private static readonly String Sep = Path.DirectorySeparatorChar.ToString();

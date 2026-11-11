@@ -71,15 +71,41 @@ namespace DatExplorerIII.Tests
 			}
 
 			Assert.Equal(Bc7Hash, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(rgba)).ToLowerInvariant());
-			Assert.Equal("DDS (BC7)", PictureDecoder.Detect(Convert.FromBase64String(Bc7File)));
+			Assert.Equal("DDS (BC7)", PictureDecoder.Detect(Convert.FromBase64String(Bc7File))?.ToString());
 		}
 
 		[Fact]
 		public void Dds_IsRecognizedByItsContent()
 		{
 			Byte[] data = Convert.FromHexString(Dxt5File);
-			Assert.Equal("DDS (DXT5 (BC3))", PictureDecoder.Detect(data));
+			Assert.Equal("DDS (DXT5 (BC3))", PictureDecoder.Detect(data)?.ToString());
 			Assert.Equal(8, PictureDecoder.Decode(data, ".bmp").Width);
+		}
+
+		[Fact]
+		public void Dds_DecodingStopsWhenItIsCancelled()
+		{
+			using System.Threading.CancellationTokenSource cancelled = new();
+			cancelled.Cancel();
+			Assert.Throws<OperationCanceledException>(() => DdsReader.Read(Convert.FromBase64String(Bc7File), cancelled.Token));
+			Assert.Throws<OperationCanceledException>(() => DdsReader.Read(Convert.FromHexString(Dxt5File), cancelled.Token));
+		}
+
+		[Fact]
+		public void Dds_RefusesAHeaderWithAnImpossibleNumber_AsAnInvalidFile()
+		{
+			// A size that does not fit a whole number, and a number of bits that does not: an invalid file, not an overflow.
+			Byte[] wide = Convert.FromHexString(Dxt5File);
+			BitConverter.GetBytes(0xFFFFFFFFu).CopyTo(wide, 16);
+			Assert.Throws<InvalidDataException>(() => DdsReader.Read(wide));
+
+			Byte[] tall = Convert.FromHexString(UncompressedFile);
+			BitConverter.GetBytes(0x80000000u).CopyTo(tall, 12);
+			Assert.Throws<InvalidDataException>(() => DdsReader.Read(tall));
+
+			Byte[] bits = Convert.FromHexString(UncompressedFile);
+			BitConverter.GetBytes(0xFFFFFFFFu).CopyTo(bits, 88);
+			Assert.Throws<InvalidDataException>(() => DdsReader.Read(bits));
 		}
 
 		[Fact]
