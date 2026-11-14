@@ -90,8 +90,24 @@ namespace DatExplorerIII.ViewModels.Viewer
 			PreviousCommand = new RelayCommand(() => NextFrame(false, -1), () => IsAnimated);
 			NextCommand = new RelayCommand(() => NextFrame(false, 1), () => IsAnimated);
 			NewEndingTextCommand = new RelayCommand(PickEndingText, () => EndingTextVisible);
+			PreviousAnimationCommand = new RelayCommand(() => StepAnimation(-1), () => HasAnimations);
+			NextAnimationCommand = new RelayCommand(() => StepAnimation(1), () => HasAnimations);
 			PreviousDirectionCommand = new RelayCommand(() => StepDirection(-1), () => HasDirections);
 			NextDirectionCommand = new RelayCommand(() => StepDirection(1), () => HasDirections);
+		}
+
+		/// <summary>The previous animation (the last one after the first).</summary>
+		public ICommand PreviousAnimationCommand { get; }
+
+		/// <summary>The next animation (the first one after the last).</summary>
+		public ICommand NextAnimationCommand { get; }
+
+		/// <summary>Goes to the next (or previous) animation, wrapping around.</summary>
+		private void StepAnimation(Int32 step)
+		{
+			Int32 count = _animationNames.Count;
+			if (count > 1)
+				SelectedAnimationIndex = (((_animationIndex + step) % count) + count) % count;
 		}
 
 		/// <summary>The previous direction (the last one after the first).</summary>

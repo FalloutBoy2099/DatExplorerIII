@@ -143,7 +143,7 @@ namespace DatExplorerIII.Services.Platform
 
 		private static Dictionary<String, FileViewerKind> Build()
 		{
-			Dictionary<String, FileViewerKind> kinds = new(StringComparer.OrdinalIgnoreCase);
+			Dictionary<String, FileViewerKind> kinds = [with(StringComparer.OrdinalIgnoreCase)];
 
 			// Texts: lists, dialogs, game variables, scripts and configuration files.
 			foreach (String extension in new[] { ".lst", ".txt", ".msg", ".bio", ".cfg", ".ini", ".log", ".ssl", ".int", ".scr", ".ent", ".chr", ".jmp", ".tfai", ".tfaf", ".gsi", ".tmf", ".tmi", ".lua", ".h", ".csv", ".xml", ".json", ".toml", ".yaml", ".yml", ".md", ".bat", ".cmd", ".ps1", ".vbs" })
@@ -160,6 +160,7 @@ namespace DatExplorerIII.Services.Platform
 
 			// Movies, characters and prototypes of objects.
 			kinds[".mve"] = FileViewerKind.Video;
+			kinds[".bik"] = FileViewerKind.Video;
 			kinds[".gcd"] = FileViewerKind.Character;
 			kinds[".lip"] = FileViewerKind.Character;
 			kinds[".pro"] = FileViewerKind.Prototype;

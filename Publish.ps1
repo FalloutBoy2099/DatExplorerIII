@@ -3,7 +3,7 @@
 	Builds DatExplorerIII as two single-file executables in the "publish" folder.
 
 .DESCRIPTION
-	DatExplorerIII.exe      needs the .NET 10 Desktop Runtime on the computer (framework-dependent): a small file.
+	DatExplorerIII.exe      needs the .NET 11 Desktop Runtime on the computer (framework-dependent): a small file.
 	DatExplorerIII-NET.exe  contains the .NET runtime (self-contained): nothing has to be installed to run it.
 
 .EXAMPLE
@@ -26,7 +26,7 @@ $output = Join-Path $root 'publish'
 $work = Join-Path $root 'publish-work'
 
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
-	throw 'The .NET SDK was not found. Install the .NET 10 SDK.'
+	throw 'The .NET SDK was not found. Install the .NET 11 SDK.'
 }
 
 # Start from clean folders so that no file of an older publish is left behind.

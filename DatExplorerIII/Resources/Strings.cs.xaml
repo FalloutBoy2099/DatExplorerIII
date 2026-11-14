@@ -1,4 +1,4 @@
-﻿<ResourceDictionary
+<ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
@@ -47,6 +47,7 @@
     <!--  Tool bar  -->
     <sys:String x:Key="Str.OpenShort">Otevřít</sys:String>
     <sys:String x:Key="Str.OpenFolderShort">Složka DAT</sys:String>
+    <sys:String x:Key="Str.BrowseFolderShort">Otevřít složku</sys:String>
     <sys:String x:Key="Str.NewShort1">Nový F1</sys:String>
     <sys:String x:Key="Str.NewShort2">Nový F2</sys:String>
     <sys:String x:Key="Str.NewShortArcanum">Nový AR</sys:String>
@@ -114,6 +115,8 @@
     <sys:String x:Key="Str.ClearRecent">Vymazat seznam nedávných souborů</sys:String>
     <sys:String x:Key="Str.OpenFolder">Otevřít složku jako DAT…</sys:String>
     <sys:String x:Key="Str.OpenFolderTitle">Vyberte složku, která se má otevřít jako archiv DAT</sys:String>
+    <sys:String x:Key="Str.BrowseFolder">Otevřít složku…</sys:String>
+    <sys:String x:Key="Str.BrowseFolderTitle">Vyberte složku k procházení (soubory .dat a .bos se zobrazí jako složky)</sys:String>
     <sys:String x:Key="Str.SaveAs">Uložit jako…</sys:String>
     <sys:String x:Key="Str.SaveAsTitle">Uložit archiv pod jiným názvem</sys:String>
     <sys:String x:Key="Str.SaveFilterFallout2">Archiv DAT Fallout 2 (*.dat)|*.dat</sys:String>
@@ -152,7 +155,7 @@
     <sys:String x:Key="Str.SearchResults">Výsledky hledání</sys:String>
     <sys:String x:Key="Str.SearchResultsFor">Hledání: {0}</sys:String>
     <sys:String x:Key="Str.SearchResultCount">Nalezeno souborů: {0}. Dvojitým kliknutím na soubor jej zobrazíte.</sys:String>
-    <sys:String x:Key="Str.AboutText" xml:space="preserve">DatExplorerIII {0} od Kain&#10;Prohlížeč archivů DAT her Fallout 1/2 a Arcanum: procházení, rozbalování, import a opětovné sbalení souborů.&#10;Přepis programu DAT Explorer II od Mr.STALIN do .NET 10 / WPF.</sys:String>
+    <sys:String x:Key="Str.AboutText" xml:space="preserve">DatExplorerIII {0} od Kain&#10;Prohlížeč archivů DAT her Fallout 1/2 a Arcanum: procházení, rozbalování, import a opětovné sbalení souborů.&#10;Přepis programu DAT Explorer II od Mr.STALIN do .NET 11 / WPF.</sys:String>
 
     <!--  Title bar  -->
     <sys:String x:Key="Str.Theme">Motiv</sys:String>
@@ -423,6 +426,10 @@
     <sys:String x:Key="Str.SettingsScrollBars">Posuvníky</sys:String>
     <sys:String x:Key="Str.SettingsScrollBarWidth">Šířka</sys:String>
     <sys:String x:Key="Str.SettingsScrollBarThumb">Minimální velikost jezdce</sys:String>
+    <sys:String x:Key="Str.SettingsTabFolders">Složky</sys:String>
+    <sys:String x:Key="Str.SettingsFolders">Strom složek</sys:String>
+    <sys:String x:Key="Str.SettingsFolderSize">Velikost</sys:String>
+    <sys:String x:Key="Str.SettingsFolderSpacing">Rozestup</sys:String>
     <sys:String x:Key="Str.ViewerVideoSubtitles">Titulky: {0} ({1})</sys:String>
     <sys:String x:Key="Str.ViewerFontAaf">Písmo AAF · znaků: {0} · výška {1} · mezery {2} · mezera {3} · řádkování {4}</sys:String>
     <sys:String x:Key="Str.ViewerFontFon">Písmo FON · znaků: {0} · výška {1} · mezery {2}</sys:String>
@@ -508,6 +515,8 @@
     <sys:String x:Key="Str.ViewerBinary">Tento soubor vypadá jako binární: zobrazený text může být nesmyslný.</sys:String>
     <sys:String x:Key="Str.ViewerEmpty">Soubor je prázdný.</sys:String>
     <sys:String x:Key="Str.ViewerTooLarge">Tento soubor je příliš velký na zobrazení ({0}).</sys:String>
+    <sys:String x:Key="Str.ViewerUnknownLarge">Tento soubor má nepodporovanou příponu a je velký ({0}). Otevření může způsobit zamrznutí.</sys:String>
+    <sys:String x:Key="Str.ViewerOpenAnyway">Přesto otevřít</sys:String>
     <sys:String x:Key="Str.ViewerNoPreview">Vyberte soubor, jehož náhled se má zobrazit.</sys:String>
     <sys:String x:Key="Str.ViewerNotViewable">Tento typ souboru nelze zobrazit.</sys:String>
     <sys:String x:Key="Str.ViewerLoading">Načítání...</sys:String>
@@ -516,6 +525,8 @@
     <sys:String x:Key="Str.ViewerDirection">Směr:</sys:String>
     <sys:String x:Key="Str.ViewerPreviousFrame">Předchozí snímek</sys:String>
     <sys:String x:Key="Str.ViewerNextFrame">Další snímek</sys:String>
+    <sys:String x:Key="Str.ViewerPreviousAnimation">Předchozí animace</sys:String>
+    <sys:String x:Key="Str.ViewerNextAnimation">Další animace</sys:String>
     <sys:String x:Key="Str.ViewerPreviousDirection">Předchozí směr</sys:String>
     <sys:String x:Key="Str.ViewerNextDirection">Další směr</sys:String>
     <sys:String x:Key="Str.ViewerPlay">Přehrát</sys:String>

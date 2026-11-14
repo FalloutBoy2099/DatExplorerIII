@@ -58,7 +58,7 @@ namespace DatExplorerIII.ViewModels.Viewer
 			_player = player ?? new WavPlayer();
 			_time = time ?? TimeProvider.System;
 			_timer = uiThread.CreateTimer();
-			_timer.Interval = TimeSpan.FromMilliseconds(50);
+			_timer.Interval = TimeSpan.FromMilliseconds(16);
 			_channelChoices = CreateChannelChoices();
 			_selectedChannels = _channelChoices[0];
 			_timer.Tick += (_, _) => OnTick();

@@ -24,7 +24,7 @@ namespace DatExplorerIII.Services.Platform
 		private static IReadOnlyDictionary<String, Int32> _byExtension = new Dictionary<String, Int32>();
 
 		/// <summary>The limits that new settings start with: the movies are allowed to be large.</summary>
-		public static Dictionary<String, Int32> DefaultByExtension() => new(StringComparer.OrdinalIgnoreCase) { [".mve"] = 1536 };
+		public static Dictionary<String, Int32> DefaultByExtension() => new(StringComparer.OrdinalIgnoreCase) { [".mve"] = 1536, [".bik"] = 1536 };
 
 		/// <summary>Sets the limits (in megabytes); the extensions are written with their dot.</summary>
 		public static void Set(Int32 globalMegabytes, IEnumerable<KeyValuePair<String, Int32>>? byExtension)

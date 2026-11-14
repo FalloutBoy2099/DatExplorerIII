@@ -7,7 +7,7 @@ namespace DatExplorerIII.Services.Syntax
 	/// <summary>Marks the parts of a YAML text: the keys, the comments, the strings, the numbers, true, false and null, the anchors and tags, and the markers of a document and of a list.</summary>
 	public static class YamlSyntax
 	{
-		private static readonly HashSet<String> Literals = new(StringComparer.OrdinalIgnoreCase) { "true", "false", "null", "yes", "no", "on", "off", "~" };
+		private static readonly HashSet<String> Literals = [with(StringComparer.OrdinalIgnoreCase), "true", "false", "null", "yes", "no", "on", "off", "~"];
 
 		/// <summary>The parts of a text, in order, with no gap and no overlap: together they cover the whole text.</summary>
 		public static IReadOnlyList<SyntaxSpan> Tokenize(String text)

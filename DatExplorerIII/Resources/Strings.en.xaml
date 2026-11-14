@@ -1,4 +1,4 @@
-﻿<ResourceDictionary
+<ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
@@ -47,6 +47,7 @@
     <!--  Tool bar  -->
     <sys:String x:Key="Str.OpenShort">Open</sys:String>
     <sys:String x:Key="Str.OpenFolderShort">DAT folder</sys:String>
+    <sys:String x:Key="Str.BrowseFolderShort">Open folder</sys:String>
     <sys:String x:Key="Str.NewShort1">New F1</sys:String>
     <sys:String x:Key="Str.NewShort2">New F2</sys:String>
     <sys:String x:Key="Str.NewShortArcanum">New AR</sys:String>
@@ -114,6 +115,8 @@
     <sys:String x:Key="Str.ClearRecent">Clear the list of recent files</sys:String>
     <sys:String x:Key="Str.OpenFolder">Open a folder like a DAT…</sys:String>
     <sys:String x:Key="Str.OpenFolderTitle">Choose the folder to open like a DAT archive</sys:String>
+    <sys:String x:Key="Str.BrowseFolder">Open folder…</sys:String>
+    <sys:String x:Key="Str.BrowseFolderTitle">Choose the folder to browse (.dat and .bos files are shown as folders)</sys:String>
     <sys:String x:Key="Str.SaveAs">Save as…</sys:String>
     <sys:String x:Key="Str.SaveAsTitle">Save the archive under another name</sys:String>
     <sys:String x:Key="Str.SaveFilterFallout2">Fallout 2 DAT archive (*.dat)|*.dat</sys:String>
@@ -152,7 +155,7 @@
     <sys:String x:Key="Str.SearchResults">Search results</sys:String>
     <sys:String x:Key="Str.SearchResultsFor">Search: {0}</sys:String>
     <sys:String x:Key="Str.SearchResultCount">{0} files found. Double-click a file to show it.</sys:String>
-    <sys:String x:Key="Str.AboutText" xml:space="preserve">DatExplorerIII {0} by Kain&#10;Explorer for the DAT archives of Fallout 1/2 and Arcanum: browse, extract, import and repack files.&#10;Rewrite in .NET 10 / WPF of DAT Explorer II by Mr.STALIN.</sys:String>
+    <sys:String x:Key="Str.AboutText" xml:space="preserve">DatExplorerIII {0} by Kain&#10;Explorer for the DAT archives of Fallout 1/2 and Arcanum: browse, extract, import and repack files.&#10;Rewrite in .NET 11 / WPF of DAT Explorer II by Mr.STALIN.</sys:String>
 
     <!--  Title bar  -->
     <sys:String x:Key="Str.Theme">Theme</sys:String>
@@ -428,6 +431,10 @@
     <sys:String x:Key="Str.SettingsScrollBars">Scroll bars</sys:String>
     <sys:String x:Key="Str.SettingsScrollBarWidth">Width</sys:String>
     <sys:String x:Key="Str.SettingsScrollBarThumb">Smallest slider</sys:String>
+    <sys:String x:Key="Str.SettingsTabFolders">Folders</sys:String>
+    <sys:String x:Key="Str.SettingsFolders">Folder tree</sys:String>
+    <sys:String x:Key="Str.SettingsFolderSize">Size</sys:String>
+    <sys:String x:Key="Str.SettingsFolderSpacing">Spacing</sys:String>
     <sys:String x:Key="Str.ViewerVideoSubtitles">{0} subtitles ({1})</sys:String>
     <sys:String x:Key="Str.ViewerFontAaf">AAF font · {0} characters · height {1} · spacing {2} · space {3} · line spacing {4}</sys:String>
     <sys:String x:Key="Str.ViewerFontFon">FON font · {0} characters · height {1} · spacing {2}</sys:String>
@@ -508,6 +515,8 @@
     <sys:String x:Key="Str.ViewerBinary">This file looks binary: the text shown may be meaningless.</sys:String>
     <sys:String x:Key="Str.ViewerEmpty">The file is empty.</sys:String>
     <sys:String x:Key="Str.ViewerTooLarge">This file is too large to be shown ({0}).</sys:String>
+    <sys:String x:Key="Str.ViewerUnknownLarge">This file has an unsupported extension and is large ({0}). Opening it may freeze the application.</sys:String>
+    <sys:String x:Key="Str.ViewerOpenAnyway">Open anyway</sys:String>
     <sys:String x:Key="Str.ViewerNoPreview">Select a file to preview it.</sys:String>
     <sys:String x:Key="Str.ViewerNotViewable">This type of file cannot be shown.</sys:String>
     <sys:String x:Key="Str.ViewerLoading">Loading...</sys:String>
@@ -516,6 +525,8 @@
     <sys:String x:Key="Str.ViewerDirection">Direction:</sys:String>
     <sys:String x:Key="Str.ViewerPreviousFrame">Previous frame</sys:String>
     <sys:String x:Key="Str.ViewerNextFrame">Next frame</sys:String>
+    <sys:String x:Key="Str.ViewerPreviousAnimation">Previous animation</sys:String>
+    <sys:String x:Key="Str.ViewerNextAnimation">Next animation</sys:String>
     <sys:String x:Key="Str.ViewerPreviousDirection">Previous direction</sys:String>
     <sys:String x:Key="Str.ViewerNextDirection">Next direction</sys:String>
     <sys:String x:Key="Str.ViewerPlay">Play</sys:String>

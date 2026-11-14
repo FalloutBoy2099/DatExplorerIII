@@ -20,6 +20,7 @@
             x:Name="FileMenu"
             Header="{DynamicResource Str.File}"
             SubmenuOpened="OnFileMenuOpened">
+            <MenuItem Command="{Binding BrowseFolderCommand}" Header="{DynamicResource Str.BrowseFolder}" />
             <MenuItem
                 Command="{Binding OpenCommand}"
                 Header="{DynamicResource Str.Open}"

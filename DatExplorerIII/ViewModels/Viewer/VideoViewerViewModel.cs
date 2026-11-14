@@ -26,11 +26,12 @@ namespace DatExplorerIII.ViewModels.Viewer
 		private readonly Stopwatch _clock = new();
 
 		private CancellationTokenSource? _building;
-		private MveMovie? _movie;
-		private MveFrameReader? _reader;
+		private IMovie? _movie;
+		private IMovieFrameReader? _reader;
 		private Byte[] _pixels = Array.Empty<Byte>();
 		private PixelImage? _frame;
 		private Int32 _shown;
+		private Double _position;
 		private TimeSpan _clockStart;
 		private Boolean _isPlaying;
 		private Boolean _isSeeking;
@@ -44,7 +45,7 @@ namespace DatExplorerIII.ViewModels.Viewer
 		public VideoViewerViewModel(IUiThread uiThread)
 		{
 			_timer = uiThread.CreateTimer();
-			_timer.Interval = TimeSpan.FromMilliseconds(10);
+			_timer.Interval = TimeSpan.FromMilliseconds(16);
 			_timer.Tick += (_, _) => OnTick();
 			PlayStopCommand = new RelayCommand(PlayOrPause, () => _movie != null);
 		}
@@ -108,12 +109,28 @@ namespace DatExplorerIII.ViewModels.Viewer
 		/// <summary>The picture shown, from 0. Setting it jumps to that picture.</summary>
 		public Double Position
 		{
-			get => _shown;
+			get => _position;
 			set
 			{
-				Int32 frame = (Int32)Math.Round(value);
-				if (_movie != null && frame != _shown)
+				if (_movie == null)
+					return;
+
+				Double clamped = Math.Clamp(value, 0, LastFrame);
+				Int32 frame = (Int32)Math.Round(clamped);
+				if (frame != _shown)
+				{
 					SeekTo(frame);
+					if (_isSeeking)
+					{
+						_position = clamped;
+						OnPropertyChanged(nameof(Position));
+					}
+				}
+				else if (_isSeeking && Math.Abs(clamped - _position) > 0.001)
+				{
+					_position = clamped;
+					OnPropertyChanged(nameof(Position));
+				}
 			}
 		}
 
@@ -124,7 +141,7 @@ namespace DatExplorerIII.ViewModels.Viewer
 		/// <param name="movie">The movie.</param>
 		/// <param name="subtitles">Its subtitles (the .sve file of the same name), when it has some.</param>
 		/// <param name="subtitlesName">Where the subtitles come from, to tell it.</param>
-		public void Show(MveMovie movie, SveFile? subtitles = null, String? subtitlesName = null)
+		public void Show(IMovie movie, SveFile? subtitles = null, String? subtitlesName = null)
 		{
 			Reset();
 			_movie = movie;
@@ -211,6 +228,7 @@ namespace DatExplorerIII.ViewModels.Viewer
 			_reader = null;
 			_pixels = Array.Empty<Byte>();
 			_shown = 0;
+			_position = 0;
 			Frame = null;
 			Info = String.Empty;
 			Warning = String.Empty;
@@ -229,6 +247,7 @@ namespace DatExplorerIII.ViewModels.Viewer
 			if (_reader.ReadFrame(_pixels))
 			{
 				_shown = _reader.FramePosition - 1;
+				_position = _shown;
 				_frame?.Invalidate();
 			}
 
@@ -325,15 +344,25 @@ namespace DatExplorerIII.ViewModels.Viewer
 			if (_reader == null || _movie == null)
 				return;
 
-			Int32 target = (Int32)((_clockStart + _clock.Elapsed).Ticks / _movie.FramePeriod.Ticks);
-			if (target <= _shown)
-				return;
-
+			TimeSpan elapsed = _clockStart + _clock.Elapsed;
+			Int32 target = (Int32)(elapsed.Ticks / _movie.FramePeriod.Ticks);
 			if (target >= _movie.FrameCount)
 			{
 				// The end: back to the first picture.
 				Pause();
 				ShowFrame(0);
+				return;
+			}
+
+			if (target <= _shown)
+			{
+				Double smooth = Math.Clamp(elapsed.Ticks / (Double)_movie.FramePeriod.Ticks, 0, LastFrame);
+				if (Math.Abs(smooth - _position) > 0.001)
+				{
+					_position = smooth;
+					OnPropertyChanged(nameof(Position));
+				}
+
 				return;
 			}
 

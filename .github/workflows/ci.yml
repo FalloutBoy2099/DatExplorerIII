@@ -14,10 +14,10 @@ jobs:
       - name: Get the code
         uses: actions/checkout@v4
 
-      - name: Install .NET 10
+      - name: Install .NET 11
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
 
       - name: Build
         run: dotnet build DatExplorerIII.sln --configuration Release

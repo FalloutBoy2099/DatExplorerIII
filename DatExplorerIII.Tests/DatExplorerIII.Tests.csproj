@@ -6,8 +6,8 @@
 		<Nullable>enable</Nullable>
 		<IsPackable>false</IsPackable>
 		<EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-		<AssemblyVersion>2026.11.10.14</AssemblyVersion>
-		<FileVersion>2026.11.10.14</FileVersion>
+		<AssemblyVersion>2026.11.14.15</AssemblyVersion>
+		<FileVersion>2026.11.14.15</FileVersion>
 	</PropertyGroup>
 
 	<ItemGroup>

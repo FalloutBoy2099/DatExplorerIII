@@ -144,7 +144,7 @@ namespace DatExplorerIII.Tests
 		{
 			RunOnStaThread(() =>
 			{
-				SettingsData data = new() { ScrollBarWidth = 22, ScrollBarMinimumThumb = 90 };
+				SettingsData data = new() { ScrollBarWidth = 22, ScrollBarMinimumThumb = 90, FolderSize = 15, FolderSpacing = 4 };
 				SettingsWindow window = new(new SettingsDialogViewModel(data));
 
 				// The bindings give their values when the window is shown.
@@ -172,7 +172,16 @@ namespace DatExplorerIII.Tests
 				Assert.Equal(ScrollBarMetrics.MinimumThumbLength, thumb.Minimum);
 				Assert.Equal(ScrollBarMetrics.MaximumThumbLength, thumb.Maximum);
 				Assert.NotNull(window.FindName("GeneralTab"));
+				Assert.NotNull(window.FindName("FoldersTab"));
 				Assert.NotNull(window.FindName("CompareTab"));
+				Slider folderSize = (Slider)window.FindName("FolderSizeSlider");
+				Slider folderSpacing = (Slider)window.FindName("FolderSpacingSlider");
+				Assert.Equal(15, folderSize.Value);
+				Assert.Equal(4, folderSpacing.Value);
+				Assert.Equal(FolderTreeMetrics.MinimumSize, folderSize.Minimum);
+				Assert.Equal(FolderTreeMetrics.MaximumSize, folderSize.Maximum);
+				Assert.Equal(FolderTreeMetrics.MinimumSpacing, folderSpacing.Minimum);
+				Assert.Equal(FolderTreeMetrics.MaximumSpacing, folderSpacing.Maximum);
 				Assert.NotNull(window.FindName("SubtitlesBox"));
 				Assert.NotNull(window.FindName("SaveBlocksBox"));
 				Assert.NotNull(window.FindName("MessagesTab"));

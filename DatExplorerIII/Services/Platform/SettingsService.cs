@@ -178,6 +178,8 @@ namespace DatExplorerIII.Services.Platform
 
 			data.ScrollBarWidth = ScrollBarMetrics.Clamp(data.ScrollBarWidth, ScrollBarMetrics.MinimumWidth, ScrollBarMetrics.MaximumWidth);
 			data.ScrollBarMinimumThumb = ScrollBarMetrics.Clamp(data.ScrollBarMinimumThumb, ScrollBarMetrics.MinimumThumbLength, ScrollBarMetrics.MaximumThumbLength);
+			data.FolderSize = FolderTreeMetrics.Clamp(data.FolderSize, FolderTreeMetrics.MinimumSize, FolderTreeMetrics.MaximumSize);
+			data.FolderSpacing = FolderTreeMetrics.Clamp(data.FolderSpacing, FolderTreeMetrics.MinimumSpacing, FolderTreeMetrics.MaximumSpacing);
 		}
 	}
 }

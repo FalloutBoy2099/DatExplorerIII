@@ -92,15 +92,13 @@
             </Grid.ColumnDefinitions>
             <Slider
                 IsMoveToPointEnabled="True"
-                IsSnapToTickEnabled="True"
                 LargeChange="30"
                 Maximum="{Binding LastFrame}"
                 Minimum="0"
                 SmallChange="1"
                 Thumb.DragCompleted="OnSeekCompleted"
                 Thumb.DragStarted="OnSeekStarted"
-                TickFrequency="1"
-                Value="{Binding Position, Delay=30}" />
+                Value="{Binding Position}" />
             <TextBlock
                 Grid.Column="1"
                 Margin="12,0,0,0"

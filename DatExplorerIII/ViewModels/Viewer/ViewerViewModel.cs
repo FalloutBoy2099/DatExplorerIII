@@ -7,6 +7,7 @@ namespace DatExplorerIII.ViewModels.Viewer
 	using System.Linq;
 	using System.Threading;
 	using System.Threading.Tasks;
+	using System.Windows.Input;
 	using Core;
 	using Infrastructure;
 	using Models.Archives;
@@ -25,7 +26,11 @@ namespace DatExplorerIII.ViewModels.Viewer
 		/// <summary>Only the beginning of a larger text is shown.</summary>
 		private const Int32 MaxTextBytes = 4 * 1024 * 1024;
 
+		/// <summary>Files with an unknown extension larger than this ask before opening, to avoid a freeze.</summary>
+		private const Int64 UnknownExtensionConfirmBytes = 2L * 1024 * 1024;
+
 		private CancellationTokenSource? _loading;
+		private (DatArchive Archive, DatEntry Entry)? _pendingUnknown;
 
 		/// <summary>When the last file was asked for (<see cref="System.Diagnostics.Stopwatch"/> time stamp).</summary>
 		private Int64 _lastLoad;
@@ -55,8 +60,13 @@ namespace DatExplorerIII.ViewModels.Viewer
 			Prototype = new PrototypeViewerViewModel();
 			Table = new TableViewerViewModel();
 			Map = new MapViewerViewModel();
+			ConfirmOpenCommand = new AsyncRelayCommand(ConfirmOpenAsync, () => _pendingUnknown != null);
 			_message = Loc.Get("Str.ViewerNoPreview");
 		}
+
+		public ICommand ConfirmOpenCommand { get; }
+
+		public Boolean CanConfirmOpen => _pendingUnknown != null && HasMessage;
 
 		public TextViewerViewModel Text { get; }
 
@@ -151,13 +161,25 @@ namespace DatExplorerIII.ViewModels.Viewer
 		public Boolean IsMap => _kind == FileViewerKind.Map;
 
 		/// <summary>Reads a file of an archive and shows it. A load in progress is dropped.</summary>
-		public async Task LoadAsync(DatArchive archive, DatEntry entry)
+		public Task LoadAsync(DatArchive archive, DatEntry entry) => LoadAsync(archive, entry, confirmUnknown: false);
+
+		private async Task ConfirmOpenAsync()
+		{
+			if (_pendingUnknown is not { } pending)
+				return;
+
+			await LoadAsync(pending.Archive, pending.Entry, confirmUnknown: true);
+		}
+
+		private async Task LoadAsync(DatArchive archive, DatEntry entry, Boolean confirmUnknown)
 		{
 			_loading?.Cancel();
 			CancellationTokenSource loading = new();
 			_loading = loading;
 			CancellationToken token = loading.Token;
 
+			_pendingUnknown = null;
+			OnPropertyChanged(nameof(CanConfirmOpen));
 			Title = entry.Name;
 			Stop();
 
@@ -176,6 +198,14 @@ namespace DatExplorerIII.ViewModels.Viewer
 			if (entry.UnpackedSize > PreviewLimits.For(entry.Name))
 			{
 				Show(null, Loc.Format("Str.ViewerTooLarge", SizeFormatter.Format(entry.UnpackedSize)));
+				return;
+			}
+
+			if (!confirmUnknown && !FileViewers.IsViewable(entry.Name) && entry.UnpackedSize > UnknownExtensionConfirmBytes)
+			{
+				_pendingUnknown = (archive, entry);
+				Show(null, Loc.Format("Str.ViewerUnknownLarge", SizeFormatter.Format(entry.UnpackedSize)));
+				OnPropertyChanged(nameof(CanConfirmOpen));
 				return;
 			}
 
@@ -227,6 +257,8 @@ namespace DatExplorerIII.ViewModels.Viewer
 		public void Clear(String message)
 		{
 			_loading?.Cancel();
+			_pendingUnknown = null;
+			OnPropertyChanged(nameof(CanConfirmOpen));
 			Title = String.Empty;
 			Stop();
 			Show(null, message);

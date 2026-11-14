@@ -61,6 +61,7 @@ namespace DatExplorerIII.ViewModels.Main
 			OpenCommand = new AsyncRelayCommand(PickAndOpenAsync, CanBrowse);
 			OpenRecentCommand = new AsyncRelayCommand(OpenRecentAsync, _ => CanBrowse());
 			ClearRecentCommand = new RelayCommand(ClearRecent);
+			BrowseFolderCommand = new AsyncRelayCommand(PickAndBrowseFolderAsync, CanBrowse);
 			OpenFolderCommand = new AsyncRelayCommand(PickAndOpenFolderAsync, CanBrowse);
 			SaveAsCommand = new AsyncRelayCommand(SaveAsAsync, () => CanEdit());
 			NewFallout1Command = new RelayCommand(() => CreateArchive(DatFormat.Fallout1), CanBrowse);
@@ -125,6 +126,8 @@ namespace DatExplorerIII.ViewModels.Main
 		public ICommand OpenRecentCommand { get; }
 
 		public ICommand ClearRecentCommand { get; }
+
+		public ICommand BrowseFolderCommand { get; }
 
 		public ICommand OpenFolderCommand { get; }
 

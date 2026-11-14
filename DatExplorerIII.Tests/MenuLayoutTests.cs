@@ -83,7 +83,7 @@ namespace DatExplorerIII.Tests
 		{
 			Assert.Equal(
 				[
-					"Open", "OpenFolder", "New", "-", "Save", "SaveAs", "QuickSave", "-", "CloseDat", "CloseAllDats", "-", "Exit",
+					"BrowseFolder", "Open", "OpenFolder", "New", "-", "Save", "SaveAs", "QuickSave", "-", "CloseDat", "CloseAllDats", "-", "Exit",
 				],
 				Lines("Str.File"));
 		}

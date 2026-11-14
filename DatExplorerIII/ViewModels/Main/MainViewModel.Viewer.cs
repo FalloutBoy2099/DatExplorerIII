@@ -93,6 +93,8 @@ namespace DatExplorerIII.ViewModels.Main
 				if (_settings.Data.WindowFrameVisible != value)
 				{
 					_settings.Data.WindowFrameVisible = value;
+					Views.TitleBarTheme.IsWindowFrameVisible = value;
+					Views.TitleBarTheme.ApplyToOpenWindows();
 					OnPropertyChanged();
 				}
 			}

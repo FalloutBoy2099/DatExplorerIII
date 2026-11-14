@@ -2,7 +2,7 @@
 
 DAT archive explorer for Fallout 1, Fallout 2 and Arcanum: browse, extract, import, rename, delete and repack files.
 
-A rewrite in **.NET 10 / WPF (Fluent theme)** of *DAT Explorer II* by Mr.STALIN, which itself replaced DatExpl 1.43 by Dims.
+A rewrite in **.NET 11 / WPF (Fluent theme)** of *DAT Explorer II* by Mr.STALIN, which itself replaced DatExpl 1.43 by Dims.
 
 ![DatExplorerIII: the folder tree, the files of a folder and the preview of a .frm picture](_screenshots/datex3_1.jpg)
 
@@ -81,7 +81,7 @@ The exit code is `0` when nothing was found, `1` when there are problems, `2` wh
 
 ## Build
 
-Requirements: .NET 10 SDK and Windows.
+Requirements: .NET 11 SDK and Windows.
 
 ```
 dotnet build DatExplorerIII.sln
@@ -89,7 +89,7 @@ dotnet test DatExplorerIII.sln
 dotnet run --project DatExplorerIII
 ```
 
-`.\Publish.ps1` creates two single-file executables in `publish\`: `DatExplorerIII.exe` (about 2 MB, needs the .NET 10 Desktop runtime) and `DatExplorerIII-NET.exe` (about 62 MB, the .NET runtime is included: nothing to install).
+`.\Publish.ps1` creates two single-file executables in `publish\`: `DatExplorerIII.exe` (about 2 MB, needs the .NET 11 Desktop runtime) and `DatExplorerIII-NET.exe` (about 62 MB, the .NET runtime is included: nothing to install).
 
 ## Layout
 

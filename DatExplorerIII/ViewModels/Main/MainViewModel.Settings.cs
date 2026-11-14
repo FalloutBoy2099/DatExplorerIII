@@ -203,6 +203,9 @@ namespace DatExplorerIII.ViewModels.Main
 			_settings.Data.ScrollBarWidth = ScrollBarMetrics.Clamp((Int32)Math.Round(model.ScrollBarWidth), ScrollBarMetrics.MinimumWidth, ScrollBarMetrics.MaximumWidth);
 			_settings.Data.ScrollBarMinimumThumb = ScrollBarMetrics.Clamp((Int32)Math.Round(model.ScrollBarMinimumThumb), ScrollBarMetrics.MinimumThumbLength, ScrollBarMetrics.MaximumThumbLength);
 			_scrollBars.Update(_settings.Data.ScrollBarWidth, _settings.Data.ScrollBarMinimumThumb);
+			_settings.Data.FolderSize = FolderTreeMetrics.Clamp((Int32)Math.Round(model.FolderSize), FolderTreeMetrics.MinimumSize, FolderTreeMetrics.MaximumSize);
+			_settings.Data.FolderSpacing = FolderTreeMetrics.Clamp((Int32)Math.Round(model.FolderSpacing), FolderTreeMetrics.MinimumSpacing, FolderTreeMetrics.MaximumSpacing);
+			FolderTreeMetrics.Apply(System.Windows.Application.Current?.Resources, _settings.Data.FolderSize, _settings.Data.FolderSpacing);
 			ApplySubtitlesOption();
 			ApplyMessageChecks();
 

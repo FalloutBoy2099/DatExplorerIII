@@ -9,7 +9,7 @@
 	/// how it is made: copied from one of the two previous pictures (with a movement), or drawn with one to four colors,
 	/// or given pixel by pixel. The pictures of the two previous frames are kept to copy from.
 	/// </summary>
-	public sealed class MveFrameReader
+	public sealed class MveFrameReader : IMovieFrameReader
 	{
 		private const Int32 BlockSize = 8;
 

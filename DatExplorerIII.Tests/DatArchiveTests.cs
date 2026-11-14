@@ -354,7 +354,7 @@ namespace DatExplorerIII.Tests
 			Assert.Equal(archive.Count + archive.Folders.Count(), count);
 			String previous = String.Empty;
 			Int32 actualNamesSize = 0;
-			Dictionary<String, (UInt32 Flags, Int32 Size, Int32 Packed, UInt32 Offset)> files = new(StringComparer.Ordinal);
+			Dictionary<String, (UInt32 Flags, Int32 Size, Int32 Packed, UInt32 Offset)> files = [with(StringComparer.Ordinal)];
 			for (Int32 i = 0; i < count; i++)
 			{
 				Int32 nameLength = reader.ReadInt32();
@@ -536,6 +536,49 @@ namespace DatExplorerIII.Tests
 			archive.AddFile(source, "a/b", "ok.txt");
 			Assert.NotNull(archive.Find("A\\B\\OK.TXT"));
 			Assert.Throws<DatException>(() => archive.AddFile(source, "a\\b\\", "OK.txt"));
+		}
+
+		[Fact]
+		public void OpenFolder_ExpandsDatAndBos_OnlyWhenRequested()
+		{
+			String root = ArchivePath("game_root");
+			Directory.CreateDirectory(root);
+			String coreDir = Path.Combine(root, "core");
+			Directory.CreateDirectory(coreDir);
+
+			String datSource = CreateSource("hello.txt", [1, 2, 3, 4]);
+			using (DatArchive innerDat = DatArchive.Create(Path.Combine(root, "master.dat"), DatFormat.Fallout2))
+			{
+				innerDat.AddFile(datSource, "data\\", "hello.txt");
+				innerDat.Save();
+			}
+
+			String bosPath = Path.Combine(coreDir, "missions.bos");
+			using (System.IO.Compression.ZipArchive zip = System.IO.Compression.ZipFile.Open(bosPath, System.IO.Compression.ZipArchiveMode.Create))
+			{
+				System.IO.Compression.ZipArchiveEntry entry = zip.CreateEntry("maps/intro.txt");
+				using Stream stream = entry.Open();
+				stream.Write([10, 20, 30]);
+			}
+
+			using (DatArchive plain = DatArchive.OpenFolder(root, DatFormat.Fallout2, showHidden: true, expandArchives: false))
+			{
+				Assert.False(plain.IsReadOnly);
+				Assert.NotNull(plain.Find("master.dat"));
+				Assert.NotNull(plain.Find("core\\missions.bos"));
+				Assert.Null(plain.Find("master.dat\\data\\hello.txt"));
+			}
+
+			using (DatArchive expanded = DatArchive.OpenFolder(root, DatFormat.Fallout2, showHidden: true, expandArchives: true))
+			{
+				Assert.True(expanded.IsReadOnly);
+				DatEntry? datEntry = expanded.Find("master.dat\\data\\hello.txt");
+				DatEntry? bosEntry = expanded.Find("core\\missions.bos\\maps\\intro.txt");
+				Assert.NotNull(datEntry);
+				Assert.NotNull(bosEntry);
+				Assert.Equal([1, 2, 3, 4], expanded.ReadData(datEntry));
+				Assert.Equal([10, 20, 30], expanded.ReadData(bosEntry));
+			}
 		}
 	}
 }

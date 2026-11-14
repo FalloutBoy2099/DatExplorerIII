@@ -50,7 +50,7 @@ namespace DatExplorerIII.ViewModels.Main
 			// Each picture has its own file; two pictures that would get the same name (a.frm and a.pcx) are told apart by a number.
 			List<PngExportItem> items = [];
 			List<String> failures = [];
-			HashSet<String> taken = new(StringComparer.OrdinalIgnoreCase);
+			HashSet<String> taken = [with(StringComparer.OrdinalIgnoreCase)];
 			foreach (DatEntry entry in pictures)
 			{
 				try

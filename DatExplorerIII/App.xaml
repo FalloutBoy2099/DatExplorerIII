@@ -2,6 +2,7 @@
     x:Class="DatExplorerIII.App"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:sys="clr-namespace:System;assembly=System.Runtime"
     ShutdownMode="OnMainWindowClose"
     ThemeMode="System">
 
@@ -12,6 +13,11 @@
             </ResourceDictionary.MergedDictionaries>
 
             <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+            <sys:Double x:Key="FolderFontSize">12</sys:Double>
+            <sys:Double x:Key="FolderIconSize">14</sys:Double>
+            <sys:Double x:Key="FolderRowMinHeight">22</sys:Double>
+            <Thickness x:Key="FolderRowMargin">0,0,0,2</Thickness>
+            <Thickness x:Key="WindowFrameThickness">0</Thickness>
 
             <!--  Flat button of the tool bar: an icon above a short label.  -->
             <Style x:Key="ToolButton" TargetType="Button">

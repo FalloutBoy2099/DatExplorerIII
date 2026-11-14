@@ -58,4 +58,10 @@
         </Style.Triggers>
     </Style>
 
+    <!--  Snap the slider thumb to whole device pixels so its outer ring and inner dot stay aligned while playing.  -->
+    <Style BasedOn="{StaticResource {x:Type Slider}}" TargetType="Slider">
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="UseLayoutRounding" Value="True" />
+    </Style>
+
 </ResourceDictionary>

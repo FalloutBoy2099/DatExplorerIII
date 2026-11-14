@@ -211,16 +211,16 @@
         </Style.Triggers>
     </Style>
 
-    <Style
-        x:Key="FolderItemStyle"
-        BasedOn="{StaticResource {x:Type TreeViewItem}}"
-        TargetType="TreeViewItem">
+    <Style x:Key="FolderItemStyle" TargetType="TreeViewItem">
         <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
         <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
         <Setter Property="ToolTip" Value="{Binding ToolTip}" />
         <Setter Property="AutomationProperties.Name" Value="{Binding DisplayName}" />
-        <Setter Property="MinHeight" Value="20" />
+        <Setter Property="FontSize" Value="{DynamicResource FolderFontSize}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Background" Value="Transparent" />
         <Setter Property="Padding" Value="2,0" />
+        <Setter Property="Template" Value="{StaticResource FolderTreeViewItemTemplate}" />
     </Style>
 
     <HierarchicalDataTemplate x:Key="FolderTemplate" ItemsSource="{Binding Children}">
@@ -229,10 +229,13 @@
                 Margin="0,0,6,0"
                 VerticalAlignment="Center"
                 FontFamily="{StaticResource IconFont}"
-                FontSize="14"
+                FontSize="{DynamicResource FolderIconSize}"
                 Style="{StaticResource GlyphStyle}"
                 Text="{Binding Glyph}" />
-            <TextBlock VerticalAlignment="Center" Text="{Binding DisplayName}">
+            <TextBlock
+                VerticalAlignment="Center"
+                FontSize="{DynamicResource FolderFontSize}"
+                Text="{Binding DisplayName}">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock">
                         <Style.Triggers>

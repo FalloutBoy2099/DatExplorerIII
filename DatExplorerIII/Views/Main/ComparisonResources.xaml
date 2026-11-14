@@ -55,15 +55,15 @@
     </Style>
 
     <!--  The tree of the folders of a comparison.  -->
-    <Style
-        x:Key="ComparisonFolderItemStyle"
-        BasedOn="{StaticResource {x:Type TreeViewItem}}"
-        TargetType="TreeViewItem">
+    <Style x:Key="ComparisonFolderItemStyle" TargetType="TreeViewItem">
         <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
         <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
         <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
-        <Setter Property="MinHeight" Value="20" />
+        <Setter Property="FontSize" Value="{DynamicResource FolderFontSize}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Background" Value="Transparent" />
         <Setter Property="Padding" Value="2,0" />
+        <Setter Property="Template" Value="{StaticResource FolderTreeViewItemTemplate}" />
     </Style>
 
     <HierarchicalDataTemplate x:Key="ComparisonFolderTemplate" ItemsSource="{Binding Children}">
@@ -72,9 +72,13 @@
                 Margin="0,0,6,0"
                 VerticalAlignment="Center"
                 FontFamily="{StaticResource IconFont}"
+                FontSize="{DynamicResource FolderIconSize}"
                 Foreground="{StaticResource FolderBrush}"
                 Text="&#xF12B;" />
-            <TextBlock VerticalAlignment="Center" Text="{Binding Name}" />
+            <TextBlock
+                VerticalAlignment="Center"
+                FontSize="{DynamicResource FolderFontSize}"
+                Text="{Binding Name}" />
             <TextBlock
                 Margin="6,0,0,0"
                 VerticalAlignment="Center"

@@ -119,6 +119,12 @@ namespace DatExplorerIII.Models.Interface
 		/// <summary>The smallest length of the slider of a scroll bar, in pixels (a long list would make it tiny).</summary>
 		public Int32 ScrollBarMinimumThumb { get; set; } = 40;
 
+		/// <summary>The font size of the folders in the tree, in pixels.</summary>
+		public Int32 FolderSize { get; set; } = 12;
+
+		/// <summary>The vertical spacing between folders in the tree, in pixels.</summary>
+		public Int32 FolderSpacing { get; set; } = 2;
+
 		/// <summary>Whether the movies are shown with their subtitles (the .sve file that has the name of the movie), when they have some.</summary>
 		public Boolean ShowSubtitles { get; set; } = true;
 

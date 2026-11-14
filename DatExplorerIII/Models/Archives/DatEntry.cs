@@ -43,6 +43,9 @@ namespace DatExplorerIII.Models.Archives
 		/// <summary>File on disk the data will be taken from, for entries that are not saved yet.</summary>
 		public String? SourceFile { get; internal set; }
 
+		/// <summary>Nested archive and entry when a .dat or .bos file is mounted as a folder.</summary>
+		internal (Core.DatArchive Archive, DatEntry Entry)? NestedSource { get; init; }
+
 		/// <summary>True for a file that is not stored in the archive yet.</summary>
 		public Boolean IsNew => SourceFile != null;
 

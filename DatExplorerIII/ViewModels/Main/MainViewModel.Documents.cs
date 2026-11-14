@@ -63,6 +63,25 @@ namespace DatExplorerIII.ViewModels.Main
 			}
 		}
 
+		private async Task PickAndBrowseFolderAsync()
+		{
+			String? folder = _dialogs.PickFolder(Loc.Get("Str.BrowseFolderTitle"), _settings.Data.LastDatFolder);
+			if (folder == null)
+				return;
+
+			_settings.Data.LastDatFolder = Path.GetDirectoryName(folder);
+			String fullPath = Path.GetFullPath(folder);
+			FolderNode? existing = Roots.FirstOrDefault(root => String.Equals(root.Document.FilePath, fullPath, StringComparison.OrdinalIgnoreCase));
+			if (existing != null)
+			{
+				_dialogs.ShowMessage(Title, Loc.Get("Str.AlreadyOpen"), DialogIcon.Information);
+				SelectFolder(existing);
+				return;
+			}
+
+			await OpenFolderAsync(fullPath, expandArchives: true);
+		}
+
 		private async Task PickAndOpenFolderAsync()
 		{
 			String? folder = _dialogs.PickFolder(Loc.Get("Str.OpenFolderTitle"), _settings.Data.LastDatFolder);
@@ -74,14 +93,14 @@ namespace DatExplorerIII.ViewModels.Main
 		}
 
 		/// <summary>Opens a folder like an archive (a folder named master.dat that holds the files of a DAT, for instance).</summary>
-		private async Task OpenFolderAsync(String fullPath)
+		private async Task OpenFolderAsync(String fullPath, Boolean expandArchives = false)
 		{
 			DatArchive? archive = null;
 			Boolean ran = await RunBusyAsync(Loc.Get("Str.Opening"), false, async (_, _) =>
 			{
 				try
 				{
-					archive = await Task.Run(() => DatArchive.OpenFolder(fullPath, DatFormat.Fallout2, _settings.Data.ShowHiddenFolders));
+					archive = await Task.Run(() => DatArchive.OpenFolder(fullPath, DatFormat.Fallout2, _settings.Data.ShowHiddenFolders, expandArchives));
 				}
 				catch (DatException exception)
 				{

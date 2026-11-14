@@ -137,16 +137,18 @@ namespace DatExplorerIII.ViewModels
 			Extensions = FileViewers.AllExtensions.Select(extension => new ExtensionOption(extension, visible.Contains(extension))).ToList();
 			Readers = Enum.GetValues<ViewerReader>().Select(reader => new ReaderChoice(reader, Loc.Get("Str.Reader" + reader))).ToList();
 			_newReader = Readers[0];
-			Associations = new ObservableCollection<AssociationOption>(data.ExtensionReaders
+			Associations = [with(data.ExtensionReaders
 				.OrderBy(pair => pair.Key, StringComparer.Ordinal)
-				.Select(pair => new AssociationOption(pair.Key, Readers.First(choice => choice.Reader == pair.Value))));
+				.Select(pair => new AssociationOption(pair.Key, Readers.First(choice => choice.Reader == pair.Value))))];
 			PreviewLimitMegabytes = data.PreviewLimitMegabytes;
 			_newLimitMegabytes = PreviewLimitMegabytes;
-			Limits = new ObservableCollection<LimitOption>(data.PreviewLimitsByExtension
+			Limits = [with(data.PreviewLimitsByExtension
 				.Select(pair => new LimitOption(FileViewers.Normalize(pair.Key), pair.Value))
-				.OrderBy(option => option.Extension, StringComparer.Ordinal));
+				.OrderBy(option => option.Extension, StringComparer.Ordinal))];
 			ScrollBarWidth = data.ScrollBarWidth;
 			ScrollBarMinimumThumb = data.ScrollBarMinimumThumb;
+			FolderSize = data.FolderSize;
+			FolderSpacing = data.FolderSpacing;
 
 			ComparisonOptions options = data.ComparisonOptions;
 			IgnoreWhitespace = options.IgnoreWhitespace;
@@ -356,6 +358,12 @@ namespace DatExplorerIII.ViewModels
 
 		/// <summary>The smallest length of the slider of a scroll bar.</summary>
 		public Double ScrollBarMinimumThumb { get; set; }
+
+		/// <summary>The font size of the folders in the tree.</summary>
+		public Double FolderSize { get; set; }
+
+		/// <summary>The vertical spacing between folders in the tree.</summary>
+		public Double FolderSpacing { get; set; }
 
 		public Boolean IgnoreWhitespace { get; set; }
 

@@ -17,7 +17,7 @@ namespace DatExplorerIII.Services.Media
 
 		private readonly Object _lock = new();
 		private readonly Int64 _limit;
-		private readonly Dictionary<DatEntry, LinkedListNode<(DatEntry Entry, PixelImage Picture)>> _nodes = new(ReferenceEqualityComparer.Instance);
+		private readonly Dictionary<DatEntry, LinkedListNode<(DatEntry Entry, PixelImage Picture)>> _nodes = [with(ReferenceEqualityComparer.Instance)];
 		private readonly LinkedList<(DatEntry Entry, PixelImage Picture)> _order = new();
 		private Int64 _bytes;
 

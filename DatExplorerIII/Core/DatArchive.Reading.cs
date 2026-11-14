@@ -303,7 +303,7 @@ namespace DatExplorerIII.Core
 
 			try
 			{
-				List<String> directories = new(directoryCount);
+				List<String> directories = [with(directoryCount)];
 				for (Int32 index = 0; index < directoryCount; index++)
 				{
 					String name = ReadString(buffered).Trim('\\');
@@ -432,6 +432,9 @@ namespace DatExplorerIII.Core
 		/// <exception cref="DatException">The data is damaged.</exception>
 		public Byte[] ReadData(DatEntry entry)
 		{
+			if (entry.NestedSource is var (nested, inner))
+				return nested.ReadData(inner);
+
 			if (entry.IsNew)
 				return File.ReadAllBytes(entry.SourceFile!);
 
@@ -662,7 +665,7 @@ namespace DatExplorerIII.Core
 		public static Dictionary<DatEntry, String> GetFlatNames(IEnumerable<DatEntry> entries)
 		{
 			Dictionary<DatEntry, String> names = [];
-			HashSet<String> taken = new(StringComparer.OrdinalIgnoreCase);
+			HashSet<String> taken = [with(StringComparer.OrdinalIgnoreCase)];
 			foreach (DatEntry entry in entries)
 			{
 				String name = entry.Name;

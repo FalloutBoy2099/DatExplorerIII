@@ -19,11 +19,11 @@ namespace DatExplorerIII.Core
 		internal static readonly Encoding NameEncoding = Encoding.Latin1;
 
 		private readonly List<DatEntry> _entries = [];
-		private readonly Dictionary<String, DatEntry> _byKey = new(StringComparer.Ordinal);
-		private readonly Dictionary<String, List<DatEntry>> _byDirectory = new(StringComparer.Ordinal);
+		private readonly Dictionary<String, DatEntry> _byKey = [with(StringComparer.Ordinal)];
+		private readonly Dictionary<String, List<DatEntry>> _byDirectory = [with(StringComparer.Ordinal)];
 
 		/// <summary>Lower case folder path to original case folder path. Includes empty folders.</summary>
-		private readonly Dictionary<String, String> _folders = new(StringComparer.Ordinal);
+		private readonly Dictionary<String, String> _folders = [with(StringComparer.Ordinal)];
 
 		private readonly List<DatIssue> _issues = [];
 		private readonly Object _streamLock = new();
@@ -44,8 +44,8 @@ namespace DatExplorerIII.Core
 		/// <summary>Where the data of the files must end: the start of the directory tree.</summary>
 		private Int64 _dataLimit;
 
-		/// <summary>True for the formats that are read and not written (Temple of Elemental Evil, ZIP): nothing in them can be changed.</summary>
-		public Boolean IsReadOnly => Format is DatFormat.Toee or DatFormat.Zip;
+		/// <summary>True for the formats that are read and not written (Temple of Elemental Evil, ZIP) or a read-only mounted folder.</summary>
+		public Boolean IsReadOnly => _isReadOnlyFolder || Format is DatFormat.Toee or DatFormat.Zip;
 
 		private DatArchive(String filePath, DatFormat format)
 		{
@@ -129,6 +129,11 @@ namespace DatExplorerIII.Core
 				_stream?.Dispose();
 				_stream = null;
 			}
+
+			foreach (DatArchive nested in _nestedArchives)
+				nested.Dispose();
+
+			_nestedArchives.Clear();
 		}
 
 		#region Lookup
@@ -214,7 +219,7 @@ namespace DatExplorerIII.Core
 
 		public void Remove(IEnumerable<DatEntry> entries)
 		{
-			HashSet<DatEntry> removed = new(entries);
+			HashSet<DatEntry> removed = [with(entries)];
 			if (removed.Count == 0)
 				return;
 
@@ -226,7 +231,7 @@ namespace DatExplorerIII.Core
 			{
 				if (_byDirectory.TryGetValue(group.Key, out List<DatEntry>? list))
 				{
-					HashSet<DatEntry> inDirectory = new(group);
+					HashSet<DatEntry> inDirectory = [with(group)];
 					list.RemoveAll(inDirectory.Contains);
 				}
 			}

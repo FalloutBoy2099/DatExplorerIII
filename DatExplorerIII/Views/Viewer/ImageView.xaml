@@ -49,8 +49,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <StackPanel>
-            <WrapPanel Margin="0,0,0,2">
+        <WrapPanel Margin="0,0,0,2">
                 <StackPanel
                     Margin="0,0,14,4"
                     Orientation="Horizontal"
@@ -110,18 +109,17 @@
                         <TextBlock FontSize="11" FontWeight="SemiBold" Text="PNG…" />
                     </Button>
                 </StackPanel>
-            </WrapPanel>
 
-            <!--  A picture with a palette of its own: can the game use it as an image of the ending? On a line of its own, with the toggle.  -->
-            <WrapPanel Margin="0,0,0,4" Visibility="{Binding HasEnding, Converter={StaticResource BoolToVisibility}}">
-                <StackPanel
-                    x:Name="EndingStatusPanel"
-                    Margin="0,0,14,4"
-                    VerticalAlignment="Center"
-                    Background="Transparent"
-                    Orientation="Horizontal"
-                    ToolTip="{Binding EndingTip}"
-                    Visibility="{Binding HasEnding, Converter={StaticResource BoolToVisibility}}">
+            <!--  A picture with a palette of its own: can the game use it as an image of the ending?  -->
+            <StackPanel
+                x:Name="EndingStatusPanel"
+                Height="{Binding ActualHeight, ElementName=ZoomBox}"
+                Margin="0,0,14,4"
+                VerticalAlignment="Center"
+                Background="Transparent"
+                Orientation="Horizontal"
+                ToolTip="{Binding EndingTip}"
+                Visibility="{Binding HasEnding, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock
                         Margin="0,0,6,0"
                         VerticalAlignment="Center"
@@ -168,8 +166,7 @@
                     Visibility="{Binding EndingTextVisible, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE8B1;" />
                 </Button>
-            </WrapPanel>
-        </StackPanel>
+        </WrapPanel>
 
         <Border
             Grid.Row="1"
@@ -258,6 +255,18 @@
                         MinWidth="150"
                         ItemsSource="{Binding Animations}"
                         SelectedIndex="{Binding SelectedAnimationIndex}" />
+                    <Button
+                        Margin="4,0,0,0"
+                        Command="{Binding PreviousAnimationCommand, Mode=OneTime}"
+                        ToolTip="{DynamicResource Str.ViewerPreviousAnimation}">
+                        <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE76B;" />
+                    </Button>
+                    <Button
+                        Margin="4,0,0,0"
+                        Command="{Binding NextAnimationCommand, Mode=OneTime}"
+                        ToolTip="{DynamicResource Str.ViewerNextAnimation}">
+                        <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE76C;" />
+                    </Button>
                 </StackPanel>
 
                 <StackPanel

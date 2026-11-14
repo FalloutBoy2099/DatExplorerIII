@@ -43,7 +43,7 @@ namespace DatExplorerIII.Services.Interface
 
 		private sealed class Timer : IUiTimer
 		{
-			private readonly DispatcherTimer _timer = new();
+			private readonly DispatcherTimer _timer = new(DispatcherPriority.Render);
 
 			public TimeSpan Interval
 			{

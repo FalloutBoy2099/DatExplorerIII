@@ -83,7 +83,9 @@ namespace DatExplorerIII.ViewModels.Viewer
 					break;
 
 				case FileViewerKind.Video:
-					MveMovie movie = await Task.Run(() => MveReader.Read(data), token);
+					IMovie movie = FileViewers.EffectiveExtension(entry.Name).Equals(".bik", StringComparison.OrdinalIgnoreCase)
+						? await Task.Run(() => BikReader.Read(data), token)
+						: await Task.Run(() => MveReader.Read(data), token);
 					(SveFile File, String Path)? subtitles = await Task.Run(() => FindSubtitles(archive, entry), token);
 					token.ThrowIfCancellationRequested();
 					Show(kind, String.Empty);

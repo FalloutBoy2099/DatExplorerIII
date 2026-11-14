@@ -12,11 +12,12 @@
     SizeToContent="WidthAndHeight"
     WindowStartupLocation="CenterOwner">
 
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
+    <Border BorderBrush="{DynamicResource AccentFillColorDefaultBrush}" BorderThickness="{DynamicResource WindowFrameThickness}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
 
         <Grid Margin="20,20,20,16">
             <Grid.ColumnDefinitions>
@@ -49,5 +50,6 @@
                 Orientation="Horizontal" />
         </Border>
     </Grid>
+    </Border>
 
 </Window>

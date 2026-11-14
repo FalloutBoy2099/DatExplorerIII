@@ -9,10 +9,10 @@ namespace DatExplorerIII.Formats.Movies
 	/// <summary>
 	/// A movie (.mve) that was read: its size, its speed, its sound, and what is needed to decode its pictures.
 	/// </summary>
-	public sealed class MveMovie
+	public sealed class MveMovie : IMovie
 	{
 		/// <summary>The distance in pictures between two saved states of the decoding, that make jumping in a movie quick.</summary>
-		public const Int32 CheckpointInterval = 100;
+		public const Int32 CheckpointInterval = 25;
 
 		internal MveMovie(Byte[] data, IReadOnlyList<MveSegment> segments, Int32 width, Int32 height, TimeSpan framePeriod, Int32 frameCount, AudioClip? audio, Boolean isIncomplete)
 		{
@@ -77,5 +77,7 @@ namespace DatExplorerIII.Formats.Movies
 		{
 			return new MveFrameReader(this);
 		}
+
+		IMovieFrameReader IMovie.CreateFrameReader() => CreateFrameReader();
 	}
 }

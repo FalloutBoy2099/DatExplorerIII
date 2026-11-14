@@ -38,6 +38,8 @@ namespace DatExplorerIII
 			ThemeManager.Initialize(settings);
 			ScrollBarMetrics scrollBars = (ScrollBarMetrics)Resources["ScrollBarMetrics"];
 			scrollBars.Update(settings.Data.ScrollBarWidth, settings.Data.ScrollBarMinimumThumb);
+			FolderTreeMetrics.Apply(Resources, settings.Data.FolderSize, settings.Data.FolderSpacing);
+			TitleBarTheme.IsWindowFrameVisible = settings.Data.WindowFrameVisible;
 			TitleBarTheme.ApplyToAllWindows();
 			Loc.Initialize(settings.Data.Language ?? Loc.DetectSystemLanguage());
 			DispatcherUnhandledException += OnUnhandledException;
