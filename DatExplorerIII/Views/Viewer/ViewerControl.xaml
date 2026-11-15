@@ -36,14 +36,6 @@
                 Visibility="{Binding CanConfirmOpen, Converter={StaticResource BoolToVisibility}}" />
         </StackPanel>
 
-        <TextBlock
-            Margin="16"
-            HorizontalAlignment="Center"
-            VerticalAlignment="Center"
-            Opacity="0.7"
-            Text="{DynamicResource Str.ViewerLoading}"
-            Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" />
-
         <!--  What the file is: each kind of file has a control, which the viewer shows when it holds that kind (the others are hidden).  -->
         <viewer:TextView DataContext="{Binding Text}" Visibility="{Binding DataContext.IsText, RelativeSource={RelativeSource AncestorType=viewer:ViewerControl}, Converter={StaticResource BoolToVisibility}}" />
         <viewer:ImageView DataContext="{Binding Image}" Visibility="{Binding DataContext.IsImage, RelativeSource={RelativeSource AncestorType=viewer:ViewerControl}, Converter={StaticResource BoolToVisibility}}" />
@@ -53,6 +45,21 @@
         <viewer:SheetView DataContext="{Binding Prototype}" Visibility="{Binding DataContext.IsPrototype, RelativeSource={RelativeSource AncestorType=viewer:ViewerControl}, Converter={StaticResource BoolToVisibility}}" />
         <viewer:SheetView DataContext="{Binding Map}" Visibility="{Binding DataContext.IsMap, RelativeSource={RelativeSource AncestorType=viewer:ViewerControl}, Converter={StaticResource BoolToVisibility}}" />
         <viewer:TableView DataContext="{Binding Table}" Visibility="{Binding DataContext.IsTable, RelativeSource={RelativeSource AncestorType=viewer:ViewerControl}, Converter={StaticResource BoolToVisibility}}" />
+
+        <Border
+            Margin="16"
+            Padding="14,8"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Background="#CC1E1E1E"
+            CornerRadius="6"
+            IsHitTestVisible="False"
+            Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock
+                Foreground="White"
+                Opacity="0.9"
+                Text="{DynamicResource Str.ViewerLoading}" />
+        </Border>
     </Grid>
 
 </UserControl>

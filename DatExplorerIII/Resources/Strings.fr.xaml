@@ -431,10 +431,13 @@
     <sys:String x:Key="Str.SettingsScrollBars">Barres de défilement</sys:String>
     <sys:String x:Key="Str.SettingsScrollBarWidth">Largeur</sys:String>
     <sys:String x:Key="Str.SettingsScrollBarThumb">Curseur : taille minimale</sys:String>
-    <sys:String x:Key="Str.SettingsTabFolders">Dossiers</sys:String>
+    <sys:String x:Key="Str.SettingsTabFolders">Interface</sys:String>
     <sys:String x:Key="Str.SettingsFolders">Arborescence des dossiers</sys:String>
     <sys:String x:Key="Str.SettingsFolderSize">Taille</sys:String>
     <sys:String x:Key="Str.SettingsFolderSpacing">Espacement</sys:String>
+    <sys:String x:Key="Str.SettingsFileList">Fichiers (détails / liste)</sys:String>
+    <sys:String x:Key="Str.SettingsFileIcons">Fichiers (grandes icônes)</sys:String>
+    <sys:String x:Key="Str.SettingsDistinctLargeIcons">Icônes distinctes selon le type de fichier</sys:String>
     <sys:String x:Key="Str.ViewerVideoSubtitles">{0} sous-titres ({1})</sys:String>
     <sys:String x:Key="Str.ViewerFontAaf">Police AAF · {0} caractères · hauteur {1} · espacement {2} · espace {3} · interligne {4}</sys:String>
     <sys:String x:Key="Str.ViewerFontFon">Police FON · {0} caractères · hauteur {1} · espacement {2}</sys:String>

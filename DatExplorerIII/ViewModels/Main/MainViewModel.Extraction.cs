@@ -47,6 +47,9 @@ namespace DatExplorerIII.ViewModels.Main
 			List<DatEntry> entries = [];
 			foreach (ListEntry item in items)
 			{
+				if (item.IsParentShortcut)
+					continue;
+
 				if (item.Entry != null)
 				{
 					entries.Add(item.Entry);

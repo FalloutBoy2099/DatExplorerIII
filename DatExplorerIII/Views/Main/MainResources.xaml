@@ -37,6 +37,9 @@
             <DataTrigger Binding="{Binding IsFolder}" Value="True">
                 <Setter Property="Foreground" Value="{StaticResource FolderBrush}" />
             </DataTrigger>
+            <DataTrigger Binding="{Binding IsArchiveFolder}" Value="True">
+                <Setter Property="Foreground" Value="#5B9BF8" />
+            </DataTrigger>
         </Style.Triggers>
     </Style>
 

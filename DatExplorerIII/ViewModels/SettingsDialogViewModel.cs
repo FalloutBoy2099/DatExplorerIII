@@ -149,6 +149,11 @@ namespace DatExplorerIII.ViewModels
 			ScrollBarMinimumThumb = data.ScrollBarMinimumThumb;
 			FolderSize = data.FolderSize;
 			FolderSpacing = data.FolderSpacing;
+			FileListSize = data.FileListSize;
+			FileListSpacing = data.FileListSpacing;
+			FileIconSize = data.FileIconSize;
+			FileIconSpacing = data.FileIconSpacing;
+			DistinctLargeIcons = data.DistinctLargeIcons;
 
 			ComparisonOptions options = data.ComparisonOptions;
 			IgnoreWhitespace = options.IgnoreWhitespace;
@@ -364,6 +369,21 @@ namespace DatExplorerIII.ViewModels
 
 		/// <summary>The vertical spacing between folders in the tree.</summary>
 		public Double FolderSpacing { get; set; }
+
+		/// <summary>The font size of the files in the list/details views.</summary>
+		public Double FileListSize { get; set; }
+
+		/// <summary>The vertical spacing between files in the list/details views.</summary>
+		public Double FileListSpacing { get; set; }
+
+		/// <summary>The icon size of the files in the large icons view.</summary>
+		public Double FileIconSize { get; set; }
+
+		/// <summary>The spacing around each tile in the large icons view.</summary>
+		public Double FileIconSpacing { get; set; }
+
+		/// <summary>Whether the large icons view shows distinct icons according to file type.</summary>
+		public Boolean DistinctLargeIcons { get; set; }
 
 		public Boolean IgnoreWhitespace { get; set; }
 

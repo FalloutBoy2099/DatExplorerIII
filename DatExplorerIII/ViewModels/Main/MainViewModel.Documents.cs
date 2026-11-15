@@ -113,7 +113,7 @@ namespace DatExplorerIII.ViewModels.Main
 
 			DatDocument document = new(archive);
 			AddDocument(document);
-			RememberRecent(fullPath);
+			RememberRecent(fullPath, expandArchives);
 
 			String name = Path.GetFileName(fullPath);
 			if (archive.SkippedFiles.Count == 0)
@@ -175,9 +175,13 @@ namespace DatExplorerIII.ViewModels.Main
 		}
 
 		/// <summary>Puts a file that was opened at the top of the recent files.</summary>
-		private void RememberRecent(String fullPath)
+		private void RememberRecent(String fullPath, Boolean expandArchives = false)
 		{
 			Services.Platform.RecentFiles.Add(_settings.Data.RecentFiles, fullPath);
+			_settings.Data.RecentBrowseFolders.RemoveAll(path => String.Equals(path, fullPath, StringComparison.OrdinalIgnoreCase));
+			if (expandArchives)
+				_settings.Data.RecentBrowseFolders.Add(fullPath);
+			_settings.Data.RecentBrowseFolders.RemoveAll(path => !_settings.Data.RecentFiles.Contains(path, StringComparer.OrdinalIgnoreCase));
 			_settings.Save();
 			OnPropertyChanged(nameof(RecentFiles));
 		}
@@ -186,6 +190,7 @@ namespace DatExplorerIII.ViewModels.Main
 		private void ClearRecent()
 		{
 			_settings.Data.RecentFiles.Clear();
+			_settings.Data.RecentBrowseFolders.Clear();
 			_settings.Save();
 			OnPropertyChanged(nameof(RecentFiles));
 		}
@@ -199,9 +204,27 @@ namespace DatExplorerIII.ViewModels.Main
 			{
 				// A file that was moved or deleted does not stay in the list.
 				Services.Platform.RecentFiles.Remove(_settings.Data.RecentFiles, path);
+				_settings.Data.RecentBrowseFolders.RemoveAll(p => String.Equals(p, path, StringComparison.OrdinalIgnoreCase));
 				_settings.Save();
 				OnPropertyChanged(nameof(RecentFiles));
 				_dialogs.ShowMessage(Title, Loc.Format("Str.RecentMissing", path), DialogIcon.Warning);
+				return;
+			}
+
+			if (Directory.Exists(path))
+			{
+				String fullPath = Path.GetFullPath(path);
+				FolderNode? existing = Roots.FirstOrDefault(root => String.Equals(root.Document.FilePath, fullPath, StringComparison.OrdinalIgnoreCase));
+				if (existing != null)
+				{
+					_dialogs.ShowMessage(Title, Loc.Get("Str.AlreadyOpen"), DialogIcon.Information);
+					SelectFolder(existing);
+					return;
+				}
+
+				Boolean expandArchives = _settings.Data.RecentBrowseFolders.Contains(fullPath, StringComparer.OrdinalIgnoreCase)
+					|| _settings.Data.RecentBrowseFolders.Contains(path, StringComparer.OrdinalIgnoreCase);
+				await OpenFolderAsync(fullPath, expandArchives);
 				return;
 			}
 

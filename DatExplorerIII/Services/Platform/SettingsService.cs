@@ -146,6 +146,7 @@ namespace DatExplorerIII.Services.Platform
 		private static void Normalize(SettingsData data)
 		{
 			data.RecentFiles.RemoveAll(path => String.IsNullOrWhiteSpace(path));
+			data.RecentBrowseFolders.RemoveAll(path => String.IsNullOrWhiteSpace(path));
 			data.AudioVolume = Math.Clamp(data.AudioVolume, 0, 100);
 			if (!Enum.TryParse(data.SortColumn, out DatSortColumn _))
 				data.SortColumn = "Name";
@@ -180,6 +181,10 @@ namespace DatExplorerIII.Services.Platform
 			data.ScrollBarMinimumThumb = ScrollBarMetrics.Clamp(data.ScrollBarMinimumThumb, ScrollBarMetrics.MinimumThumbLength, ScrollBarMetrics.MaximumThumbLength);
 			data.FolderSize = FolderTreeMetrics.Clamp(data.FolderSize, FolderTreeMetrics.MinimumSize, FolderTreeMetrics.MaximumSize);
 			data.FolderSpacing = FolderTreeMetrics.Clamp(data.FolderSpacing, FolderTreeMetrics.MinimumSpacing, FolderTreeMetrics.MaximumSpacing);
+			data.FileListSize = FileViewMetrics.Clamp(data.FileListSize, FileViewMetrics.MinimumListSize, FileViewMetrics.MaximumListSize);
+			data.FileListSpacing = FileViewMetrics.Clamp(data.FileListSpacing, FileViewMetrics.MinimumListSpacing, FileViewMetrics.MaximumListSpacing);
+			data.FileIconSize = FileViewMetrics.Clamp(data.FileIconSize, FileViewMetrics.MinimumIconSize, FileViewMetrics.MaximumIconSize);
+			data.FileIconSpacing = FileViewMetrics.Clamp(data.FileIconSpacing, FileViewMetrics.MinimumIconSpacing, FileViewMetrics.MaximumIconSpacing);
 		}
 	}
 }

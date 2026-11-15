@@ -426,10 +426,13 @@
     <sys:String x:Key="Str.SettingsScrollBars">Barras de desplazamiento</sys:String>
     <sys:String x:Key="Str.SettingsScrollBarWidth">Ancho</sys:String>
     <sys:String x:Key="Str.SettingsScrollBarThumb">Tamaño mínimo del cuadro de desplazamiento</sys:String>
-    <sys:String x:Key="Str.SettingsTabFolders">Carpetas</sys:String>
+    <sys:String x:Key="Str.SettingsTabFolders">Interfaz</sys:String>
     <sys:String x:Key="Str.SettingsFolders">Árbol de carpetas</sys:String>
     <sys:String x:Key="Str.SettingsFolderSize">Tamaño</sys:String>
     <sys:String x:Key="Str.SettingsFolderSpacing">Espaciado</sys:String>
+    <sys:String x:Key="Str.SettingsFileList">Archivos (detalles / lista)</sys:String>
+    <sys:String x:Key="Str.SettingsFileIcons">Archivos (iconos grandes)</sys:String>
+    <sys:String x:Key="Str.SettingsDistinctLargeIcons">Iconos distintos según el tipo de archivo</sys:String>
     <sys:String x:Key="Str.ViewerVideoSubtitles">{0} subtítulos ({1})</sys:String>
     <sys:String x:Key="Str.ViewerFontAaf">Fuente AAF · {0} caracteres · altura {1} · espaciado {2} · espacio {3} · interlineado {4}</sys:String>
     <sys:String x:Key="Str.ViewerFontFon">Fuente FON · {0} caracteres · altura {1} · espaciado {2}</sys:String>

@@ -13,8 +13,9 @@
     <!--  Rows of the file list: compact, with a simple selection highlight.  -->
     <Style x:Key="FileItemStyle" TargetType="ListViewItem">
         <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+        <Setter Property="FontSize" Value="{DynamicResource FileListFontSize}" />
         <Setter Property="Padding" Value="4,2" />
-        <Setter Property="Margin" Value="0" />
+        <Setter Property="Margin" Value="{DynamicResource FileRowMargin}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="Template">
@@ -38,6 +39,14 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <Style
+        x:Key="IconContainerStyle"
+        BasedOn="{StaticResource FileItemStyle}"
+        TargetType="ListViewItem">
+        <Setter Property="Padding" Value="2" />
+        <Setter Property="Margin" Value="0" />
     </Style>
 
     <Style
@@ -105,7 +114,7 @@
                 Margin="0,0,6,0"
                 VerticalAlignment="Center"
                 FontFamily="{StaticResource IconFont}"
-                FontSize="14"
+                FontSize="{DynamicResource FileListIconSize}"
                 Style="{StaticResource GlyphStyle}"
                 Text="{Binding Glyph}" />
             <TextBlock VerticalAlignment="Center" Text="{Binding Name}" />
@@ -120,7 +129,7 @@
                 Margin="0,0,6,0"
                 VerticalAlignment="Center"
                 FontFamily="{StaticResource IconFont}"
-                FontSize="14"
+                FontSize="{DynamicResource FileListIconSize}"
                 Style="{StaticResource GlyphStyle}"
                 Text="{Binding Glyph}" />
             <TextBlock VerticalAlignment="Center" Text="{Binding Name}" />
@@ -130,13 +139,22 @@
 
     <!--  All the icons have the same size (the panel makes only those that can be seen, and places them by that size): the name takes two lines.  -->
     <DataTemplate x:Key="IconItemTemplate">
-        <StackPanel Width="84" Margin="1">
+        <StackPanel Width="{DynamicResource FileIconTileWidth}" Margin="{DynamicResource FileIconMargin}">
             <Grid HorizontalAlignment="Center">
                 <TextBlock
                     FontFamily="{StaticResource IconFont}"
-                    FontSize="28"
-                    Style="{StaticResource GlyphStyle}"
-                    Text="{Binding Glyph}" />
+                    FontSize="{DynamicResource FileIconGlyphSize}">
+                    <TextBlock.Style>
+                        <Style BasedOn="{StaticResource GlyphStyle}" TargetType="TextBlock">
+                            <Setter Property="Text" Value="{Binding Glyph}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding DataContext.DistinctLargeIcons, RelativeSource={RelativeSource AncestorType=ListView}}" Value="True">
+                                    <Setter Property="Text" Value="{Binding LargeGlyph}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
                 <TextBlock
                     Margin="0,-2,-10,0"
                     HorizontalAlignment="Right"
@@ -205,6 +223,7 @@
             </DataTrigger>
             <DataTrigger Binding="{Binding ViewMode}" Value="Icons">
                 <Setter Property="ItemTemplate" Value="{StaticResource IconItemTemplate}" />
+                <Setter Property="ItemContainerStyle" Value="{StaticResource IconContainerStyle}" />
                 <Setter Property="ItemsPanel" Value="{StaticResource WrapItemsPanel}" />
                 <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
             </DataTrigger>

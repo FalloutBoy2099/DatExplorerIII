@@ -47,6 +47,40 @@
             <views:VirtualizingWrapPanel />
         </ItemsPanelTemplate>
 
+        <Style x:Key="SheetItemStyle" TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="4" />
+            <Setter Property="Margin" Value="2" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Top" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border
+                            x:Name="Card"
+                            Padding="{TemplateBinding Padding}"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="4">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Card" Property="Background" Value="#2E808080" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Card" Property="Background" Value="#405B9BF8" />
+                                <Setter TargetName="Card" Property="BorderBrush" Value="#5B9BF8" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <DataTemplate x:Key="SheetItem">
             <Grid
                 Width="{Binding DataContext.CellWidth, RelativeSource={RelativeSource AncestorType=ListBox}}"
@@ -128,6 +162,7 @@
         <ListBox
             Grid.Row="1"
             behaviors:ItemActivation.Command="{Binding OpenCommand, Mode=OneTime}"
+            ItemContainerStyle="{StaticResource SheetItemStyle}"
             ItemTemplate="{StaticResource SheetItem}"
             ItemsPanel="{StaticResource SheetPanel}"
             ItemsSource="{Binding Items}"

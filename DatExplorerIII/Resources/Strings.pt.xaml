@@ -426,10 +426,13 @@
     <sys:String x:Key="Str.SettingsScrollBars">Barras de rolagem</sys:String>
     <sys:String x:Key="Str.SettingsScrollBarWidth">Largura</sys:String>
     <sys:String x:Key="Str.SettingsScrollBarThumb">Tamanho mínimo da caixa de rolagem</sys:String>
-    <sys:String x:Key="Str.SettingsTabFolders">Pastas</sys:String>
+    <sys:String x:Key="Str.SettingsTabFolders">Interface</sys:String>
     <sys:String x:Key="Str.SettingsFolders">Árvore de pastas</sys:String>
     <sys:String x:Key="Str.SettingsFolderSize">Tamanho</sys:String>
     <sys:String x:Key="Str.SettingsFolderSpacing">Espaçamento</sys:String>
+    <sys:String x:Key="Str.SettingsFileList">Arquivos (detalhes / lista)</sys:String>
+    <sys:String x:Key="Str.SettingsFileIcons">Arquivos (ícones grandes)</sys:String>
+    <sys:String x:Key="Str.SettingsDistinctLargeIcons">Ícones distintos conforme o tipo de arquivo</sys:String>
     <sys:String x:Key="Str.ViewerVideoSubtitles">{0} legendas ({1})</sys:String>
     <sys:String x:Key="Str.ViewerFontAaf">Fonte AAF · {0} caracteres · altura {1} · espaçamento {2} · espaço {3} · espaçamento entre linhas {4}</sys:String>
     <sys:String x:Key="Str.ViewerFontFon">Fonte FON · {0} caracteres · altura {1} · espaçamento {2}</sys:String>

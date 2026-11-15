@@ -426,10 +426,13 @@
     <sys:String x:Key="Str.SettingsScrollBars">Полосы прокрутки</sys:String>
     <sys:String x:Key="Str.SettingsScrollBarWidth">Ширина</sys:String>
     <sys:String x:Key="Str.SettingsScrollBarThumb">Мин. размер ползунка</sys:String>
-    <sys:String x:Key="Str.SettingsTabFolders">Папки</sys:String>
+    <sys:String x:Key="Str.SettingsTabFolders">Интерфейс</sys:String>
     <sys:String x:Key="Str.SettingsFolders">Дерево папок</sys:String>
     <sys:String x:Key="Str.SettingsFolderSize">Размер</sys:String>
     <sys:String x:Key="Str.SettingsFolderSpacing">Интервал</sys:String>
+    <sys:String x:Key="Str.SettingsFileList">Файлы (таблица / список)</sys:String>
+    <sys:String x:Key="Str.SettingsFileIcons">Файлы (крупные значки)</sys:String>
+    <sys:String x:Key="Str.SettingsDistinctLargeIcons">Разные значки по типу файла</sys:String>
     <sys:String x:Key="Str.ViewerVideoSubtitles">Субтитров: {0} ({1})</sys:String>
     <sys:String x:Key="Str.ViewerFontAaf">Шрифт AAF · символов: {0} · высота {1} · интервал {2} · ширина пробела {3} · межстрочный интервал {4}</sys:String>
     <sys:String x:Key="Str.ViewerFontFon">Шрифт FON · символов: {0} · высота {1} · интервал {2}</sys:String>

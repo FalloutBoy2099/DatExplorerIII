@@ -77,14 +77,14 @@ namespace DatExplorerIII.ViewModels.Main
 			RefreshCommand = new RelayCommand(RefreshItems, HasDocument);
 
 			OpenItemCommand = new AsyncRelayCommand(_ => OpenItemAsync(SelectedItems.FirstOrDefault()), _ => CanBrowse() && SelectedItems.Count > 0);
-			ExtractItemsCommand = new AsyncRelayCommand(ExtractSelectedItemsAsync, _ => CanBrowse() && SelectedItems.Count > 0);
+			ExtractItemsCommand = new AsyncRelayCommand(ExtractSelectedItemsAsync, _ => CanBrowse() && SelectedItems.Any(item => !item.IsParentShortcut));
 			ExtractFolderCommand = new AsyncRelayCommand(ExtractSelectedFolderAsync, _ => CanBrowse() && SelectedFolder is { IsRoot: false });
 			ExtractAllCommand = new AsyncRelayCommand(ExtractAllAsync, _ => HasDocument());
 			ImportFilesCommand = new AsyncRelayCommand(ImportFilesAsync, _ => CanEdit());
 			ImportFolderCommand = new AsyncRelayCommand(ImportFolderAsync, _ => CanEdit());
 			NewFolderCommand = new RelayCommand(CreateFolder, CanEdit);
-			RenameItemCommand = new RelayCommand(RenameSelectedItem, () => CanEdit() && SelectedItems.Count == 1);
-			DeleteItemsCommand = new RelayCommand(DeleteSelectedItems, () => CanEdit() && SelectedItems.Count > 0);
+			RenameItemCommand = new RelayCommand(RenameSelectedItem, () => CanEdit() && SelectedItems is [{ IsParentShortcut: false }]);
+			DeleteItemsCommand = new RelayCommand(DeleteSelectedItems, () => CanEdit() && SelectedItems.Any(item => !item.IsParentShortcut));
 			LowercaseCommand = new RelayCommand(LowercaseSelectedFolder, () => CanEdit() && SelectedFolder != null);
 			RenameFolderCommand = new RelayCommand(RenameSelectedFolder, () => CanEdit() && SelectedFolder is { IsRoot: false });
 			DeleteFolderCommand = new RelayCommand(DeleteSelectedFolder, () => CanEdit() && SelectedFolder is { IsRoot: false });
@@ -269,12 +269,15 @@ namespace DatExplorerIII.ViewModels.Main
 			get => _viewMode;
 			set
 			{
+				Boolean iconsChanged = (_viewMode == DatViewMode.Icons) != (value == DatViewMode.Icons);
 				_viewMode = value;
 				_settings.Data.ViewMode = value.ToString();
 				OnPropertyChanged();
 				OnPropertyChanged(nameof(IsDetailsView));
 				OnPropertyChanged(nameof(IsListView));
 				OnPropertyChanged(nameof(IsIconsView));
+				if (iconsChanged)
+					RefreshItems();
 			}
 		}
 

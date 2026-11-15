@@ -51,6 +51,9 @@ namespace DatExplorerIII.ViewModels
 		/// <summary>Used to color the icon: every node but the archive itself is a folder.</summary>
 		public Boolean IsFolder => Parent != null;
 
+		/// <summary>True when the folder represents a mounted .dat or .bos archive.</summary>
+		public Boolean IsArchiveFolder => IsFolder && (Name.EndsWith(".dat", StringComparison.OrdinalIgnoreCase) || Name.EndsWith(".bos", StringComparison.OrdinalIgnoreCase));
+
 		/// <summary>Folder path in the archive: original case, trailing backslash, empty for the root.</summary>
 		public String Path
 		{

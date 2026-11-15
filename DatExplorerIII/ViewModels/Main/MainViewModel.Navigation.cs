@@ -90,6 +90,9 @@ namespace DatExplorerIII.ViewModels.Main
 			DatArchive archive = folder.Document.Archive;
 			List<ListEntry> list = folder.Children.Select(child => new ListEntry(child)).ToList();
 			Int32 folderCount = list.Count;
+			Boolean showParent = ViewMode == DatViewMode.Icons && folder.Parent != null;
+			if (showParent)
+				list.Add(ListEntry.CreateParent(folder.Parent!));
 			HashSet<String>? visible = _settings.Data.GetVisibleExtensionSet();
 			list.AddRange(archive.GetEntries(folder.Path)
 				.Where(entry => visible == null || visible.Contains(Path.GetExtension(entry.Name)))
@@ -98,13 +101,16 @@ namespace DatExplorerIII.ViewModels.Main
 
 			Items = list;
 			StartMessageScan(archive, list);
-			FolderSummary = Loc.Format("Str.StatusFolders", folderCount, list.Count - folderCount);
+			FolderSummary = Loc.Format("Str.StatusFolders", folderCount, list.Count - folderCount - (showParent ? 1 : 0));
 			TotalText = Loc.Format("Str.StatusTotal", archive.Count);
 			PathText = Loc.Format("Str.StatusPath", "\\" + folder.Path);
 		}
 
 		private Int32 Compare(ListEntry a, ListEntry b)
 		{
+			if (a.IsParentShortcut != b.IsParentShortcut)
+				return a.IsParentShortcut ? -1 : 1;
+
 			if (a.IsFolder != b.IsFolder)
 				return a.IsFolder ? -1 : 1;
 

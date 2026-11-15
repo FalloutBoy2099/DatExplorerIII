@@ -58,8 +58,16 @@ namespace DatExplorerIII.Views
 				return new Size(Double.IsInfinity(availableSize.Width) ? 0 : availableSize.Width, 0);
 			}
 
-			if (_itemSize.IsEmpty)
+			if (InternalChildren.Count > 0)
+			{
+				UIElement sample = InternalChildren[0];
+				sample.Measure(new Size(Double.PositiveInfinity, Double.PositiveInfinity));
+				_itemSize = new Size(Math.Max(1, sample.DesiredSize.Width), Math.Max(1, sample.DesiredSize.Height));
+			}
+			else if (_itemSize.IsEmpty)
+			{
 				_itemSize = MeasureFirstItem(generator, children);
+			}
 
 			Double width = Double.IsInfinity(availableSize.Width) ? _itemSize.Width * count : availableSize.Width;
 			_perRow = Math.Max(1, (Int32)(width / _itemSize.Width));

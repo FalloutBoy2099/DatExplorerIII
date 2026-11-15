@@ -14,15 +14,19 @@ namespace DatExplorerIII.ViewModels
 	{
 		private MsgFileReport? _messages;
 
-		public ListEntry(FolderNode folder)
+		public ListEntry(FolderNode folder, Boolean isParentShortcut = false)
 		{
 			Folder = folder;
-			Name = folder.Name;
+			IsParentShortcut = isParentShortcut;
+			Name = isParentShortcut ? ".." : folder.Name;
 			Glyph = "\uF12B";
+			LargeGlyph = "\uF12B";
 			TypeText = Loc.Get("Str.TypeFolder");
 			SizeText = String.Empty;
 			PackedSizeText = String.Empty;
 		}
+
+		public static ListEntry CreateParent(FolderNode parent) => new(parent, isParentShortcut: true);
 
 		/// <param name="entry">The file.</param>
 		/// <param name="fromFolder">True when the archive is made from a folder: all its files come from the disk, so none is marked as new.</param>
@@ -33,6 +37,7 @@ namespace DatExplorerIII.ViewModels
 			Name = entry.Name;
 			IsDamaged = entry.IsDamaged;
 			Glyph = entry.IsDamaged ? "\uE7BA" : isNew ? "\uE8A5" : "\uE7C3";
+			LargeGlyph = FileTypeGlyphs.GetLargeGlyph(entry.Name, entry.IsDamaged, isNew);
 			TypeText = entry.IsDamaged ? Loc.Get("Str.TypeDamaged")
 				: isNew ? Loc.Get("Str.TypeNew")
 				: entry.IsCompressed ? Loc.Get("Str.TypeCompressed")
@@ -47,9 +52,18 @@ namespace DatExplorerIII.ViewModels
 
 		public Boolean IsFolder => Folder != null;
 
+		/// <summary>True for the ".." item that navigates back to the parent folder in large icons view.</summary>
+		public Boolean IsParentShortcut { get; }
+
+		/// <summary>True when the folder represents a mounted .dat or .bos archive.</summary>
+		public Boolean IsArchiveFolder => !IsParentShortcut && (Folder?.IsArchiveFolder ?? false);
+
 		public String Name { get; }
 
 		public String Glyph { get; }
+
+		/// <summary>Icon glyph used in large icons view when type-specific icons are enabled.</summary>
+		public String LargeGlyph { get; }
 
 		/// <summary>True for a file whose data is known to be unusable.</summary>
 		public Boolean IsDamaged { get; }

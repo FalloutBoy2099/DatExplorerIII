@@ -426,10 +426,13 @@
     <sys:String x:Key="Str.SettingsScrollBars">Posuvníky</sys:String>
     <sys:String x:Key="Str.SettingsScrollBarWidth">Šířka</sys:String>
     <sys:String x:Key="Str.SettingsScrollBarThumb">Minimální velikost jezdce</sys:String>
-    <sys:String x:Key="Str.SettingsTabFolders">Složky</sys:String>
+    <sys:String x:Key="Str.SettingsTabFolders">Rozhraní</sys:String>
     <sys:String x:Key="Str.SettingsFolders">Strom složek</sys:String>
     <sys:String x:Key="Str.SettingsFolderSize">Velikost</sys:String>
     <sys:String x:Key="Str.SettingsFolderSpacing">Rozestup</sys:String>
+    <sys:String x:Key="Str.SettingsFileList">Soubory (podrobnosti / seznam)</sys:String>
+    <sys:String x:Key="Str.SettingsFileIcons">Soubory (velké ikony)</sys:String>
+    <sys:String x:Key="Str.SettingsDistinctLargeIcons">Odlišné ikony podle typu souboru</sys:String>
     <sys:String x:Key="Str.ViewerVideoSubtitles">Titulky: {0} ({1})</sys:String>
     <sys:String x:Key="Str.ViewerFontAaf">Písmo AAF · znaků: {0} · výška {1} · mezery {2} · mezera {3} · řádkování {4}</sys:String>
     <sys:String x:Key="Str.ViewerFontFon">Písmo FON · znaků: {0} · výška {1} · mezery {2}</sys:String>

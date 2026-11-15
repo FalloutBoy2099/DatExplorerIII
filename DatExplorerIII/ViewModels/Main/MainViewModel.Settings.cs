@@ -50,6 +50,8 @@ namespace DatExplorerIII.ViewModels.Main
 		/// <summary>Whether the movies are shown with their subtitles.</summary>
 		public Boolean IsShowSubtitles => _settings.Data.ShowSubtitles;
 
+		public Boolean DistinctLargeIcons => _settings.Data.DistinctLargeIcons;
+
 		/// <summary>Comparison: whether the two versions of a file scroll together.</summary>
 		public Boolean IsCompareSyncScroll => _settings.Data.CompareSyncScroll;
 
@@ -206,6 +208,12 @@ namespace DatExplorerIII.ViewModels.Main
 			_settings.Data.FolderSize = FolderTreeMetrics.Clamp((Int32)Math.Round(model.FolderSize), FolderTreeMetrics.MinimumSize, FolderTreeMetrics.MaximumSize);
 			_settings.Data.FolderSpacing = FolderTreeMetrics.Clamp((Int32)Math.Round(model.FolderSpacing), FolderTreeMetrics.MinimumSpacing, FolderTreeMetrics.MaximumSpacing);
 			FolderTreeMetrics.Apply(System.Windows.Application.Current?.Resources, _settings.Data.FolderSize, _settings.Data.FolderSpacing);
+			_settings.Data.FileListSize = FileViewMetrics.Clamp((Int32)Math.Round(model.FileListSize), FileViewMetrics.MinimumListSize, FileViewMetrics.MaximumListSize);
+			_settings.Data.FileListSpacing = FileViewMetrics.Clamp((Int32)Math.Round(model.FileListSpacing), FileViewMetrics.MinimumListSpacing, FileViewMetrics.MaximumListSpacing);
+			_settings.Data.FileIconSize = FileViewMetrics.Clamp((Int32)Math.Round(model.FileIconSize), FileViewMetrics.MinimumIconSize, FileViewMetrics.MaximumIconSize);
+			_settings.Data.FileIconSpacing = FileViewMetrics.Clamp((Int32)Math.Round(model.FileIconSpacing), FileViewMetrics.MinimumIconSpacing, FileViewMetrics.MaximumIconSpacing);
+			FileViewMetrics.Apply(System.Windows.Application.Current?.Resources, _settings.Data.FileListSize, _settings.Data.FileListSpacing, _settings.Data.FileIconSize, _settings.Data.FileIconSpacing);
+			_settings.Data.DistinctLargeIcons = model.DistinctLargeIcons;
 			ApplySubtitlesOption();
 			ApplyMessageChecks();
 
@@ -217,6 +225,7 @@ namespace DatExplorerIII.ViewModels.Main
 			OnPropertyChanged(nameof(SaveWindowSize));
 			OnPropertyChanged(nameof(SaveWindowPosition));
 			OnPropertyChanged(nameof(SaveBlockWidths));
+			OnPropertyChanged(nameof(DistinctLargeIcons));
 			OnPropertyChanged(nameof(DisabledMessageChecks));
 			OnPropertyChanged(nameof(IsCompareSyncScroll));
 			OnPropertyChanged(nameof(IsShowSubtitles));

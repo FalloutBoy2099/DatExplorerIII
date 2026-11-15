@@ -426,10 +426,13 @@
     <sys:String x:Key="Str.SettingsScrollBars">Rullningslister</sys:String>
     <sys:String x:Key="Str.SettingsScrollBarWidth">Bredd</sys:String>
     <sys:String x:Key="Str.SettingsScrollBarThumb">Minsta storlek på rullningsrutan</sys:String>
-    <sys:String x:Key="Str.SettingsTabFolders">Mappar</sys:String>
+    <sys:String x:Key="Str.SettingsTabFolders">Gränssnitt</sys:String>
     <sys:String x:Key="Str.SettingsFolders">Mappträd</sys:String>
     <sys:String x:Key="Str.SettingsFolderSize">Storlek</sys:String>
     <sys:String x:Key="Str.SettingsFolderSpacing">Avstånd</sys:String>
+    <sys:String x:Key="Str.SettingsFileList">Filer (detaljer / lista)</sys:String>
+    <sys:String x:Key="Str.SettingsFileIcons">Filer (stora ikoner)</sys:String>
+    <sys:String x:Key="Str.SettingsDistinctLargeIcons">Olika ikoner beroende på filtyp</sys:String>
     <sys:String x:Key="Str.ViewerVideoSubtitles">{0} undertexter ({1})</sys:String>
     <sys:String x:Key="Str.ViewerFontAaf">AAF-teckensnitt · {0} tecken · höjd {1} · teckenavstånd {2} · mellanslagsbredd {3} · radavstånd {4}</sys:String>
     <sys:String x:Key="Str.ViewerFontFon">FON-teckensnitt · {0} tecken · höjd {1} · teckenavstånd {2}</sys:String>

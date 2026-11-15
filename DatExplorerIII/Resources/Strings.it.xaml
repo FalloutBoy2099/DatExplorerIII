@@ -426,10 +426,13 @@
     <sys:String x:Key="Str.SettingsScrollBars">Barre di scorrimento</sys:String>
     <sys:String x:Key="Str.SettingsScrollBarWidth">Larghezza</sys:String>
     <sys:String x:Key="Str.SettingsScrollBarThumb">Dimensione minima della casella di scorrimento</sys:String>
-    <sys:String x:Key="Str.SettingsTabFolders">Cartelle</sys:String>
+    <sys:String x:Key="Str.SettingsTabFolders">Interfaccia</sys:String>
     <sys:String x:Key="Str.SettingsFolders">Albero delle cartelle</sys:String>
     <sys:String x:Key="Str.SettingsFolderSize">Dimensione</sys:String>
     <sys:String x:Key="Str.SettingsFolderSpacing">Spaziatura</sys:String>
+    <sys:String x:Key="Str.SettingsFileList">File (dettagli / elenco)</sys:String>
+    <sys:String x:Key="Str.SettingsFileIcons">File (icone grandi)</sys:String>
+    <sys:String x:Key="Str.SettingsDistinctLargeIcons">Icone diverse in base al tipo di file</sys:String>
     <sys:String x:Key="Str.ViewerVideoSubtitles">{0} sottotitoli ({1})</sys:String>
     <sys:String x:Key="Str.ViewerFontAaf">Carattere AAF · {0} caratteri · altezza {1} · spaziatura {2} · spazio {3} · interlinea {4}</sys:String>
     <sys:String x:Key="Str.ViewerFontFon">Carattere FON · {0} caratteri · altezza {1} · spaziatura {2}</sys:String>

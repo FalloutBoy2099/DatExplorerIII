@@ -426,10 +426,13 @@
     <sys:String x:Key="Str.SettingsScrollBars">Paski przewijania</sys:String>
     <sys:String x:Key="Str.SettingsScrollBarWidth">Szerokość</sys:String>
     <sys:String x:Key="Str.SettingsScrollBarThumb">Minimalny rozmiar suwaka</sys:String>
-    <sys:String x:Key="Str.SettingsTabFolders">Foldery</sys:String>
+    <sys:String x:Key="Str.SettingsTabFolders">Interfejs</sys:String>
     <sys:String x:Key="Str.SettingsFolders">Drzewo folderów</sys:String>
     <sys:String x:Key="Str.SettingsFolderSize">Rozmiar</sys:String>
     <sys:String x:Key="Str.SettingsFolderSpacing">Odstęp</sys:String>
+    <sys:String x:Key="Str.SettingsFileList">Pliki (szczegóły / lista)</sys:String>
+    <sys:String x:Key="Str.SettingsFileIcons">Pliki (duże ikony)</sys:String>
+    <sys:String x:Key="Str.SettingsDistinctLargeIcons">Różne ikony w zależności od typu pliku</sys:String>
     <sys:String x:Key="Str.ViewerVideoSubtitles">Napisy: {0} ({1})</sys:String>
     <sys:String x:Key="Str.ViewerFontAaf">Czcionka AAF · znaków: {0} · wysokość {1} · odstępy {2} · spacja {3} · interlinia {4}</sys:String>
     <sys:String x:Key="Str.ViewerFontFon">Czcionka FON · znaków: {0} · wysokość {1} · odstępy {2}</sys:String>

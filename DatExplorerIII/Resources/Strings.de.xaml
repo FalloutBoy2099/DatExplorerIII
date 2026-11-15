@@ -426,10 +426,13 @@
     <sys:String x:Key="Str.SettingsScrollBars">Bildlaufleisten</sys:String>
     <sys:String x:Key="Str.SettingsScrollBarWidth">Breite</sys:String>
     <sys:String x:Key="Str.SettingsScrollBarThumb">Mindestgröße des Bildlauffelds</sys:String>
-    <sys:String x:Key="Str.SettingsTabFolders">Ordner</sys:String>
+    <sys:String x:Key="Str.SettingsTabFolders">Oberfläche</sys:String>
     <sys:String x:Key="Str.SettingsFolders">Ordnerbaum</sys:String>
     <sys:String x:Key="Str.SettingsFolderSize">Größe</sys:String>
     <sys:String x:Key="Str.SettingsFolderSpacing">Abstand</sys:String>
+    <sys:String x:Key="Str.SettingsFileList">Dateien (Details / Liste)</sys:String>
+    <sys:String x:Key="Str.SettingsFileIcons">Dateien (Große Symbole)</sys:String>
+    <sys:String x:Key="Str.SettingsDistinctLargeIcons">Unterschiedliche Symbole je nach Dateityp</sys:String>
     <sys:String x:Key="Str.ViewerVideoSubtitles">{0} Untertitel ({1})</sys:String>
     <sys:String x:Key="Str.ViewerFontAaf">AAF-Schrift · {0} Zeichen · Höhe {1} · Abstand {2} · Leerzeichen {3} · Zeilenabstand {4}</sys:String>
     <sys:String x:Key="Str.ViewerFontFon">FON-Schrift · {0} Zeichen · Höhe {1} · Abstand {2}</sys:String>

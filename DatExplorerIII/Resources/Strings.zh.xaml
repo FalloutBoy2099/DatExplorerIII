@@ -426,10 +426,13 @@
     <sys:String x:Key="Str.SettingsScrollBars">滚动条</sys:String>
     <sys:String x:Key="Str.SettingsScrollBarWidth">宽度</sys:String>
     <sys:String x:Key="Str.SettingsScrollBarThumb">滑块最小尺寸</sys:String>
-    <sys:String x:Key="Str.SettingsTabFolders">文件夹</sys:String>
+    <sys:String x:Key="Str.SettingsTabFolders">界面</sys:String>
     <sys:String x:Key="Str.SettingsFolders">文件夹树</sys:String>
     <sys:String x:Key="Str.SettingsFolderSize">大小</sys:String>
     <sys:String x:Key="Str.SettingsFolderSpacing">间距</sys:String>
+    <sys:String x:Key="Str.SettingsFileList">文件（详细信息 / 列表）</sys:String>
+    <sys:String x:Key="Str.SettingsFileIcons">文件（大图标）</sys:String>
+    <sys:String x:Key="Str.SettingsDistinctLargeIcons">按文件类型显示不同图标</sys:String>
     <sys:String x:Key="Str.ViewerVideoSubtitles">{0} 条字幕（{1}）</sys:String>
     <sys:String x:Key="Str.ViewerFontAaf">AAF 字体 · {0} 个字符 · 高度 {1} · 间距 {2} · 空格 {3} · 行距 {4}</sys:String>
     <sys:String x:Key="Str.ViewerFontFon">FON 字体 · {0} 个字符 · 高度 {1} · 间距 {2}</sys:String>

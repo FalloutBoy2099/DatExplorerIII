@@ -431,10 +431,13 @@
     <sys:String x:Key="Str.SettingsScrollBars">Scroll bars</sys:String>
     <sys:String x:Key="Str.SettingsScrollBarWidth">Width</sys:String>
     <sys:String x:Key="Str.SettingsScrollBarThumb">Smallest slider</sys:String>
-    <sys:String x:Key="Str.SettingsTabFolders">Folders</sys:String>
+    <sys:String x:Key="Str.SettingsTabFolders">Interface</sys:String>
     <sys:String x:Key="Str.SettingsFolders">Folder tree</sys:String>
     <sys:String x:Key="Str.SettingsFolderSize">Size</sys:String>
     <sys:String x:Key="Str.SettingsFolderSpacing">Spacing</sys:String>
+    <sys:String x:Key="Str.SettingsFileList">Files (details / list)</sys:String>
+    <sys:String x:Key="Str.SettingsFileIcons">Files (large icons)</sys:String>
+    <sys:String x:Key="Str.SettingsDistinctLargeIcons">Distinct icons by file type</sys:String>
     <sys:String x:Key="Str.ViewerVideoSubtitles">{0} subtitles ({1})</sys:String>
     <sys:String x:Key="Str.ViewerFontAaf">AAF font · {0} characters · height {1} · spacing {2} · space {3} · line spacing {4}</sys:String>
     <sys:String x:Key="Str.ViewerFontFon">FON font · {0} characters · height {1} · spacing {2}</sys:String>

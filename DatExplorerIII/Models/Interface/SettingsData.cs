@@ -37,6 +37,9 @@ namespace DatExplorerIII.Models.Interface
 		/// <summary>The archives opened last (full paths), the most recent first.</summary>
 		public List<String> RecentFiles { get; set; } = [];
 
+		/// <summary>Recent folder paths that were opened with "Open folder" (with .dat and .bos mounted as folders).</summary>
+		public List<String> RecentBrowseFolders { get; set; } = [];
+
 		public String ViewMode { get; set; } = "Details";
 
 		/// <summary>The column the list of the files is sorted by (a name of <c>DatSortColumn</c>).</summary>
@@ -124,6 +127,21 @@ namespace DatExplorerIII.Models.Interface
 
 		/// <summary>The vertical spacing between folders in the tree, in pixels.</summary>
 		public Int32 FolderSpacing { get; set; } = 2;
+
+		/// <summary>The font size of the files in the list/details views, in pixels.</summary>
+		public Int32 FileListSize { get; set; } = 12;
+
+		/// <summary>The vertical spacing between files in the list/details views, in pixels.</summary>
+		public Int32 FileListSpacing { get; set; } = 2;
+
+		/// <summary>The icon size of the files in the large icons view, in pixels.</summary>
+		public Int32 FileIconSize { get; set; } = 28;
+
+		/// <summary>The spacing around each tile in the large icons view, in pixels.</summary>
+		public Int32 FileIconSpacing { get; set; } = 1;
+
+		/// <summary>Whether the large icons view shows distinct icons according to file type.</summary>
+		public Boolean DistinctLargeIcons { get; set; } = true;
 
 		/// <summary>Whether the movies are shown with their subtitles (the .sve file that has the name of the movie), when they have some.</summary>
 		public Boolean ShowSubtitles { get; set; } = true;

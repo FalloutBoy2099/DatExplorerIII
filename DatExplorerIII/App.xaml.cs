@@ -39,6 +39,7 @@ namespace DatExplorerIII
 			ScrollBarMetrics scrollBars = (ScrollBarMetrics)Resources["ScrollBarMetrics"];
 			scrollBars.Update(settings.Data.ScrollBarWidth, settings.Data.ScrollBarMinimumThumb);
 			FolderTreeMetrics.Apply(Resources, settings.Data.FolderSize, settings.Data.FolderSpacing);
+			FileViewMetrics.Apply(Resources, settings.Data.FileListSize, settings.Data.FileListSpacing, settings.Data.FileIconSize, settings.Data.FileIconSpacing);
 			TitleBarTheme.IsWindowFrameVisible = settings.Data.WindowFrameVisible;
 			TitleBarTheme.ApplyToAllWindows();
 			Loc.Initialize(settings.Data.Language ?? Loc.DetectSystemLanguage());
