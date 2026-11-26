@@ -20,7 +20,7 @@ namespace DatExplorerIII.ViewModels.Viewer
 		/// ones. When there are several (one for each language of the game), the one of the language of the interface is taken,
 		/// else the English one, else the first.
 		/// </summary>
-		private (SveFile File, String Path)? FindSubtitles(DatArchive archive, DatEntry movie)
+		private static (SveFile File, String Path)? FindSubtitles(IReadOnlyList<DatArchive> archives, DatEntry movie)
 		{
 			String wanted = Path.GetFileNameWithoutExtension(movie.Name) + ".sve";
 			String language = Loc.Language switch
@@ -35,7 +35,7 @@ namespace DatExplorerIII.ViewModels.Viewer
 			List<(DatArchive Archive, DatEntry Entry, Int32 Rank)> found = [];
 			try
 			{
-				foreach (DatArchive candidate in GameArchives(archive))
+				foreach (DatArchive candidate in archives)
 				{
 					foreach (DatEntry entry in candidate.Entries)
 					{
@@ -55,7 +55,7 @@ namespace DatExplorerIII.ViewModels.Viewer
 				(DatArchive source, DatEntry chosen, _) = found.OrderBy(item => item.Rank).First();
 				return (SveReader.Read(source.ReadData(chosen)), chosen.FullPath);
 			}
-			catch (Exception exception) when (exception is DatException or IOException or InvalidOperationException or InvalidDataException)
+			catch (Exception exception) when (exception is DatException or IOException or InvalidOperationException or InvalidDataException or ObjectDisposedException)
 			{
 				// Subtitles are a bonus: a movie is shown without them when they cannot be read.
 				return null;

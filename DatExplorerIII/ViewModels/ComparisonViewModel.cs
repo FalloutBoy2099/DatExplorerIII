@@ -480,7 +480,6 @@ namespace DatExplorerIII.ViewModels
 			_diffCancellation?.Cancel();
 			_diffCancellation?.Dispose();
 			_diffCancellation = null;
-			_diffCancellation?.Cancel();
 			LeftViewer.Dispose();
 			RightViewer.Dispose();
 		}
@@ -566,7 +565,7 @@ namespace DatExplorerIII.ViewModels
 			DatEntry left = row.Left;
 			DatEntry right = row.Right;
 			String name = row.Path;
-			Func<IEnumerable<DatArchive>> others = _archives;
+			IReadOnlyList<DatArchive> otherArchives = _archives().ToList();
 
 			// What is ignored only applies to the files made of text (the others are shown field by field).
 			Boolean isText = TextContentComparer.IsText(name);
@@ -598,8 +597,8 @@ namespace DatExplorerIII.ViewModels
 						}
 						else
 						{
-							leftResult = FileTextView.TryGetLines(name, leftData, ResourcesFor(Left.Archive, others), GameOf(Left.Archive), out leftLines);
-							rightResult = FileTextView.TryGetLines(name, rightData, ResourcesFor(Right.Archive, others), GameOf(Right.Archive), out rightLines);
+							leftResult = FileTextView.TryGetLines(name, leftData, ResourcesFor(Left.Archive, otherArchives), GameOf(Left.Archive), out leftLines);
+							rightResult = FileTextView.TryGetLines(name, rightData, ResourcesFor(Right.Archive, otherArchives), GameOf(Right.Archive), out rightLines);
 						}
 
 						if (leftResult != FileTextResult.Lines || rightResult != FileTextResult.Lines)
@@ -610,7 +609,7 @@ namespace DatExplorerIII.ViewModels
 					},
 					cancellation.Token);
 			}
-			catch (Exception exception) when (exception is DatException or IOException or UnauthorizedAccessException or InvalidDataException or OperationCanceledException)
+			catch (Exception exception) when (exception is DatException or IOException or UnauthorizedAccessException or InvalidDataException or OperationCanceledException or ObjectDisposedException)
 			{
 				if (!cancellation.IsCancellationRequested)
 					Diff.ShowMessage("Str.CompareDiffNotText");
@@ -641,11 +640,11 @@ namespace DatExplorerIII.ViewModels
 		private static ScriptGame GameOf(DatArchive archive) => TextContentComparer.ScriptGameOf(archive.Format);
 
 		/// <summary>The files of the game that a map needs: found in the archive of the map first, then in the other open ones.</summary>
-		private MapResources ResourcesFor(DatArchive archive, Func<IEnumerable<DatArchive>> others)
+		private static MapResources ResourcesFor(DatArchive archive, IReadOnlyList<DatArchive> others)
 		{
 			return new MapResources(path =>
 			{
-				foreach (DatArchive candidate in new[] { archive }.Concat(others()).Distinct())
+				foreach (DatArchive candidate in new[] { archive }.Concat(others).Distinct())
 				{
 					try
 					{
@@ -653,7 +652,7 @@ namespace DatExplorerIII.ViewModels
 						if (entry != null && !entry.IsDamaged)
 							return candidate.ReadData(entry);
 					}
-					catch (Exception exception) when (exception is DatException or IOException or InvalidOperationException)
+					catch (Exception exception) when (exception is DatException or IOException or InvalidOperationException or ObjectDisposedException)
 					{
 						// Another archive may hold a readable copy.
 					}

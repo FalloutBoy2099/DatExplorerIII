@@ -138,8 +138,8 @@ namespace DatExplorerIII.Core
 		/// </summary>
 		private static Boolean SameCompression(DatArchive left, DatEntry leftEntry, DatArchive right, DatEntry rightEntry)
 		{
-			return leftEntry is { IsNew: false, IsCompressed: true }
-				&& rightEntry is { IsNew: false, IsCompressed: true }
+			return leftEntry is { IsNew: false, IsCompressed: true, NestedSource: null }
+				&& rightEntry is { IsNew: false, IsCompressed: true, NestedSource: null }
 				&& leftEntry.PackedSize == rightEntry.PackedSize
 				&& left.Format != DatFormat.Zip
 				&& right.Format != DatFormat.Zip

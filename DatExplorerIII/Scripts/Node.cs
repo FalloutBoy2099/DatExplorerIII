@@ -20,12 +20,17 @@ namespace DatExplorerIII.Scripts
 		public NodeType Type { get; set; }
 		public List<Node> Arguments { get; }
 
-		public Node Clone()
+		private const Int32 MaxCloneDepth = 2048;
+
+		public Node Clone(Int32 depth = 0)
 		{
+			if (depth > MaxCloneDepth)
+				throw new ScriptFormatException("Error: Expression is too deeply nested");
+
 			Node clone = new(Type) { Offset = Offset, Opcode = Opcode };
 			for (Int32 index = 0; index < Arguments.Count; index++)
 			{
-				clone.Arguments.Add(Arguments[index].Clone());
+				clone.Arguments.Add(Arguments[index].Clone(depth + 1));
 			}
 
 			return clone;
@@ -33,7 +38,13 @@ namespace DatExplorerIII.Scripts
 
 		public UInt32 GetTopOffset()
 		{
-			return Arguments.Count > 0 ? Arguments[0].GetTopOffset() : Offset;
+			Node current = this;
+			while (current.Arguments.Count > 0)
+			{
+				current = current.Arguments[0];
+			}
+
+			return current.Offset;
 		}
 
 		public Boolean IsExpression(ScriptDecompilerOptions options)

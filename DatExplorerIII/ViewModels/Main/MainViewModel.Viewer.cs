@@ -209,19 +209,25 @@ namespace DatExplorerIII.ViewModels.Main
 			}
 
 			String name = folder.IsRoot ? folder.Name : "\\" + folder.Path;
-			ContactSheetViewModel sheet = new(archive, folder.Path, Loc.Format("Str.ContactSheetTitle", name), entry => _ = ViewEntryAsync(entry));
+			ContactSheetViewModel sheet = new(archive, folder.Path, Loc.Format("Str.ContactSheetTitle", name), entry => _ = ViewEntryAsync(archive, entry));
 			_dialogs.ShowContactSheet(sheet);
 		}
 
 		/// <summary>Shows a file in a window of its own.</summary>
-		private async Task ViewEntryAsync(DatEntry entry)
+		private Task ViewEntryAsync(DatEntry entry)
 		{
-			if (CurrentDocument is not { } document)
+			return CurrentDocument is { } document ? ViewEntryAsync(document.Archive, entry) : Task.CompletedTask;
+		}
+
+		/// <summary>Shows a file from a given archive in a window of its own.</summary>
+		private async Task ViewEntryAsync(DatArchive archive, DatEntry entry)
+		{
+			if (!Roots.Any(root => ReferenceEquals(root.Document.Archive, archive)))
 				return;
 
 			ViewerViewModel viewer = CreateViewer();
 			_dialogs.ShowViewer(viewer);
-			await viewer.LoadAsync(document.Archive, entry);
+			await viewer.LoadAsync(archive, entry);
 		}
 	}
 }

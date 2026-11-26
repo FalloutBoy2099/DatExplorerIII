@@ -69,7 +69,7 @@ namespace DatExplorerIII.Formats.Graphics
 			if (data[1] == 1)
 			{
 				Int32 entryBytes = (mapBits + 7) / 8;
-				if (entryBytes is < 2 or > 4 || position + (mapLength * entryBytes) > data.Length)
+				if (mapBits is not (15 or 16 or 24 or 32) || position + (mapLength * entryBytes) > data.Length)
 					throw new InvalidDataException("The color map is impossible.");
 
 				map = new Byte[(mapStart + mapLength) * 4];

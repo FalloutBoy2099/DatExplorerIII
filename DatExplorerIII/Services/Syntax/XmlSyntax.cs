@@ -15,8 +15,8 @@ namespace DatExplorerIII.Services.Syntax
 			{
 				if (text[index] == '&')
 				{
-					Int32 semicolon = text.IndexOf(';', index);
-					if (semicolon > index && semicolon < Math.Min(text.Length, index + 12))
+					Int32 semicolon = text.IndexOf(';', index, Math.Min(12, text.Length - index));
+					if (semicolon > index)
 					{
 						writer.Part(index, semicolon + 1, SyntaxKind.Placeholder);
 						index = semicolon + 1;

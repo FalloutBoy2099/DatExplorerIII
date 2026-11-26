@@ -105,8 +105,13 @@ namespace DatExplorerIII.Views
 			{
 				case NotifyCollectionChangedAction.Remove:
 				case NotifyCollectionChangedAction.Replace:
+					if (args.ItemUICount > 0 && args.Position.Index >= 0)
+						RemoveInternalChildRange(args.Position.Index, args.ItemUICount);
+					break;
+
 				case NotifyCollectionChangedAction.Move:
-					RemoveInternalChildRange(args.Position.Index, args.ItemUICount);
+					if (args.ItemUICount > 0 && args.OldPosition.Index >= 0)
+						RemoveInternalChildRange(args.OldPosition.Index, args.ItemUICount);
 					break;
 
 				case NotifyCollectionChangedAction.Reset:
@@ -131,7 +136,13 @@ namespace DatExplorerIII.Views
 
 		public Rect MakeVisible(Visual visual, Rect rectangle)
 		{
-			if (visual is UIElement element && InternalChildren.IndexOf(element) is Int32 child and >= 0)
+			DependencyObject? current = visual;
+			while (current != null && VisualTreeHelper.GetParent(current) != this)
+			{
+				current = VisualTreeHelper.GetParent(current);
+			}
+
+			if (current is UIElement element && InternalChildren.IndexOf(element) is Int32 child and >= 0)
 			{
 				Int32 item = ItemContainerGenerator.IndexFromGeneratorPosition(new GeneratorPosition(child, 0));
 				ScrollToShow(Rect.Offset(ItemRect(item), 0, _offset.Y));

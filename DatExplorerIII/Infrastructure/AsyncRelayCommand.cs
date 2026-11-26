@@ -11,7 +11,7 @@ namespace DatExplorerIII.Infrastructure
 	{
 		private readonly Func<Object?, Task> _execute;
 		private readonly Func<Object?, Boolean>? _canExecute;
-		private Boolean _isRunning;
+		private Int32 _runningCount;
 
 		public AsyncRelayCommand(Func<Task> execute, Func<Boolean>? canExecute = null)
 			: this(_ => execute(), canExecute == null ? null : _ => canExecute())
@@ -31,12 +31,12 @@ namespace DatExplorerIII.Infrastructure
 
 		public Boolean CanExecute(Object? parameter)
 		{
-			return !_isRunning && (_canExecute == null || _canExecute(parameter));
+			return _runningCount == 0 && (_canExecute == null || _canExecute(parameter));
 		}
 
 		public async void Execute(Object? parameter)
 		{
-			_isRunning = true;
+			_runningCount++;
 			CommandManager.InvalidateRequerySuggested();
 			try
 			{
@@ -44,7 +44,7 @@ namespace DatExplorerIII.Infrastructure
 			}
 			finally
 			{
-				_isRunning = false;
+				_runningCount--;
 				CommandManager.InvalidateRequerySuggested();
 			}
 		}

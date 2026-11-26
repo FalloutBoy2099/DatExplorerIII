@@ -6,8 +6,10 @@ namespace DatExplorerIII.Tests
 	using System.Linq;
 	using System.Text.RegularExpressions;
 	using System.Threading;
+	using System.Threading.Tasks;
 	using System.Xml.Linq;
 	using DatExplorerIII.Core;
+	using DatExplorerIII.Infrastructure;
 	using DatExplorerIII.Models.Archives;
 	using DatExplorerIII.Models.Comparison;
 	using DatExplorerIII.Models.Interface;
@@ -89,6 +91,14 @@ namespace DatExplorerIII.Tests
 
 		[Theory]
 		[InlineData("setup.exe", true)]
+		[InlineData("payload.exe.", true)]
+		[InlineData("payload.exe ", true)]
+		[InlineData("payload.exe .", true)]
+		[InlineData("readme.txt:evil.exe", true)]
+		[InlineData("C:\\temp\\payload.exe.", true)]
+		[InlineData("disk.iso", true)]
+		[InlineData("query.search-ms", true)]
+		[InlineData("script.sct", true)]
 		[InlineData("RUN.BAT", true)]
 		[InlineData("script.ps1", true)]
 		[InlineData("link.url", true)]
@@ -96,6 +106,7 @@ namespace DatExplorerIII.Tests
 		[InlineData("hero.frm", false)]
 		[InlineData("text.msg", false)]
 		[InlineData("sound.acm", false)]
+		[InlineData("C:\\temp\\safe.txt", false)]
 		[InlineData("noextension", false)]
 		public void FilePolicy_BlocksProgramsAndScripts(String name, Boolean dangerous)
 		{
@@ -473,6 +484,47 @@ namespace DatExplorerIII.Tests
 			DatException error = new(DatErrorKind.NotADat, "english text");
 			Assert.Equal("english text", ErrorText.Describe(error));
 			Assert.Equal("plain", ErrorText.Describe(new InvalidOperationException("plain")));
+		}
+
+		[Fact]
+		public void FileViewers_SetAssociations_DeduplicatesNormalizedKeys()
+		{
+			IReadOnlyDictionary<String, ViewerReader> previous = FileViewers.Associations;
+			try
+			{
+				FileViewers.SetAssociations([
+					new KeyValuePair<String, ViewerReader>("xyz", ViewerReader.Text),
+					new KeyValuePair<String, ViewerReader>(".XYZ", ViewerReader.Json),
+				]);
+
+				Assert.Equal(ViewerReader.Json, FileViewers.Associations[".xyz"]);
+			}
+			finally
+			{
+				FileViewers.SetAssociations(previous);
+			}
+		}
+
+		[Fact]
+		public void AsyncRelayCommand_TracksOverlappingExecutionsInCanExecute()
+		{
+			TaskCompletionSource first = new();
+			TaskCompletionSource second = new();
+			Int32 runs = 0;
+			AsyncRelayCommand command = new(async () =>
+			{
+				Int32 current = ++runs;
+				await (current == 1 ? first.Task : second.Task);
+			});
+
+			Assert.True(command.CanExecute(null));
+			command.Execute(null);
+			Assert.False(command.CanExecute(null));
+			command.Execute(null);
+			first.SetResult();
+			Assert.False(command.CanExecute(null));
+			second.SetResult();
+			Assert.True(command.CanExecute(null));
 		}
 
 		#endregion

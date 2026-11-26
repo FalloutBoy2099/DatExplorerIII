@@ -46,13 +46,14 @@ namespace DatExplorerIII.Views.Behaviors
 		{
 			if (list.GetValue(StateProperty) is not State state)
 			{
-				state = new State();
+				state = new State(list);
 				list.SetValue(StateProperty, state);
 
-				// The view comes and goes with the display mode (details, list, icons): the widths are put again each time.
-				DependencyPropertyDescriptor.FromProperty(ListView.ViewProperty, typeof(ListView)).AddValueChanged(list, (_, _) => Apply(list));
 				// (The header handles the end of the drag itself, so the handler also wants the events that are handled.)
 				list.AddHandler(Thumb.DragCompletedEvent, (DragCompletedEventHandler)OnDragCompleted, true);
+				list.Loaded += (_, _) => state.OnLoaded();
+				list.Unloaded += (_, _) => state.Unsubscribe();
+				state.Subscribe();
 			}
 
 			return state;
@@ -91,10 +92,43 @@ namespace DatExplorerIII.Views.Behaviors
 			}
 		}
 
-		private sealed class State
+		private sealed class State(ListView list)
 		{
+			private static readonly DependencyPropertyDescriptor ViewDescriptor = DependencyPropertyDescriptor.FromProperty(ListView.ViewProperty, typeof(ListView));
+			private Boolean _subscribed;
+
 			/// <summary>True while the widths are being given back: they are already on the columns.</summary>
 			public Boolean Giving { get; set; }
+
+			public void OnLoaded()
+			{
+				if (_subscribed)
+					return;
+
+				Subscribe();
+				Apply(list);
+			}
+
+			public void Subscribe()
+			{
+				if (_subscribed)
+					return;
+
+				// The view comes and goes with the display mode (details, list, icons): the widths are put again each time.
+				ViewDescriptor.AddValueChanged(list, OnViewChanged);
+				_subscribed = true;
+			}
+
+			public void Unsubscribe()
+			{
+				if (!_subscribed)
+					return;
+
+				ViewDescriptor.RemoveValueChanged(list, OnViewChanged);
+				_subscribed = false;
+			}
+
+			private void OnViewChanged(Object? sender, EventArgs e) => Apply(list);
 		}
 	}
 }

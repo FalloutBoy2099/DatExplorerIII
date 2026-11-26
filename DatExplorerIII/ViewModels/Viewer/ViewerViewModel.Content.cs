@@ -83,10 +83,11 @@ namespace DatExplorerIII.ViewModels.Viewer
 					break;
 
 				case FileViewerKind.Video:
+					IReadOnlyList<DatArchive> videoArchives = GameArchives(archive);
 					IMovie movie = FileViewers.EffectiveExtension(entry.Name).Equals(".bik", StringComparison.OrdinalIgnoreCase)
 						? await Task.Run(() => BikReader.Read(data), token)
 						: await Task.Run(() => MveReader.Read(data), token);
-					(SveFile File, String Path)? subtitles = await Task.Run(() => FindSubtitles(archive, entry), token);
+					(SveFile File, String Path)? subtitles = await Task.Run(() => FindSubtitles(videoArchives, entry), token);
 					token.ThrowIfCancellationRequested();
 					Show(kind, String.Empty);
 					Video.Show(movie, subtitles?.File, subtitles?.Path);
@@ -124,7 +125,8 @@ namespace DatExplorerIII.ViewModels.Viewer
 					break;
 
 				case FileViewerKind.Map:
-					MapResources resources = new(path => ReadGameFile(archive, path));
+					IReadOnlyList<DatArchive> mapArchives = GameArchives(archive);
+					MapResources resources = new(path => ReadGameFile(mapArchives, path));
 					MapFile map = await Task.Run(() => MapReader.Read(data, resources), token);
 					token.ThrowIfCancellationRequested();
 					Map.Show(map);

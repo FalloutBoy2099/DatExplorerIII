@@ -133,7 +133,9 @@
 
 						Advance();
 						_frame++;
-						if (_frame % MveMovie.CheckpointInterval == 0 && !_movie.Checkpoints.Contains(_frame))
+						Int64 checkpointBytes = Math.Max(1L, 3L * _movie.Width * _movie.Height);
+						Int64 maxCheckpoints = Math.Max(1L, (256L * 1024 * 1024) / checkpointBytes);
+						if (_frame % MveMovie.CheckpointInterval == 0 && _frame / MveMovie.CheckpointInterval <= maxCheckpoints && !_movie.Checkpoints.Contains(_frame))
 							_movie.Checkpoints.Add(Capture());
 
 						return true;

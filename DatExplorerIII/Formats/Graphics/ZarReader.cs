@@ -15,6 +15,7 @@ namespace DatExplorerIII.Formats.Graphics
 	{
 		private const Int32 HeaderSize = 17;
 		private const Int32 MaxSide = 16384;
+		private const Int64 MaxPixels = 16L * 1024 * 1024;
 		private const Int32 PaletteColors = 256;
 		private const Byte TypeWithDefaultColor = 0x34;
 
@@ -54,7 +55,7 @@ namespace DatExplorerIII.Formats.Graphics
 			UInt32 width = BinaryPrimitives.ReadUInt32LittleEndian(span[(start + 8)..]);
 			UInt32 height = BinaryPrimitives.ReadUInt32LittleEndian(span[(start + 12)..]);
 			Boolean hasPalette = span[start + 16] != 0;
-			if (width > MaxSide || height > MaxSide || ((width == 0 || height == 0) && !allowEmpty))
+			if (width > MaxSide || height > MaxSide || (Int64)width * height > MaxPixels || ((width == 0 || height == 0) && !allowEmpty))
 				throw new InvalidDataException("The size of the picture is impossible.");
 
 			Int32 at = start + HeaderSize;

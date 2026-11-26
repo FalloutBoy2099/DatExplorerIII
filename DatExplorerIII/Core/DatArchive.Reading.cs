@@ -192,7 +192,7 @@ namespace DatExplorerIII.Core
 				for (Int32 i = count - Fallout2FooterSize; i >= 0; i--)
 				{
 					Int64 position = start + i;
-					if (BinaryPrimitives.ReadUInt32LittleEndian(buffer.AsSpan(i + 4)) != (UInt32)(position + Fallout2FooterSize))
+					if (BinaryPrimitives.ReadUInt32LittleEndian(buffer.AsSpan(i + 4)) != position + Fallout2FooterSize)
 						continue;
 
 					Int32 candidate = BinaryPrimitives.ReadInt32LittleEndian(buffer.AsSpan(i));
@@ -481,7 +481,9 @@ namespace DatExplorerIII.Core
 				Byte[] data = new Byte[unpackedSize];
 				inflater.ReadExactly(data);
 				Span<Byte> after = stackalloc Byte[1];
-				_ = inflater.Read(after);
+				if (inflater.Read(after) != 0)
+					throw new InvalidDataException("The compressed data is longer than announced.");
+
 				return data;
 			}
 
@@ -498,7 +500,9 @@ namespace DatExplorerIII.Core
 			}
 
 			// Reading to the end of the stream checks its trailer (the checksum of the data).
-			_ = inflater.Read(buffer, 0, 1);
+			if (inflater.Read(buffer, 0, 1) != 0)
+				throw new InvalidDataException("The compressed data is longer than announced.");
+
 			return result.ToArray();
 		}
 

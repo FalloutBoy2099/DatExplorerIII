@@ -2,6 +2,7 @@ namespace DatExplorerIII.Core
 {
 	using System;
 	using System.Diagnostics;
+	using System.Threading;
 	using Models.Archives;
 
 	/// <summary>
@@ -28,11 +29,16 @@ namespace DatExplorerIII.Core
 				return;
 
 			Int64 now = Stopwatch.GetTimestamp();
-			if (current >= _total || now - _lastReport >= IntervalTicks)
+			if (current >= _total)
 			{
-				_lastReport = now;
+				Volatile.Write(ref _lastReport, now);
 				_progress.Report(new DatProgress(name, current, _total));
+				return;
 			}
+
+			Int64 previous = Volatile.Read(ref _lastReport);
+			if (now - previous >= IntervalTicks && Interlocked.CompareExchange(ref _lastReport, now, previous) == previous)
+				_progress.Report(new DatProgress(name, current, _total));
 		}
 	}
 }

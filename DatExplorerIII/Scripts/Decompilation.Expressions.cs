@@ -6,6 +6,8 @@ namespace DatExplorerIII.Scripts
 
 	internal sealed partial class Decompilation
 	{
+		private Int32 _expressionDepth;
+
 		/// <summary>
 		/// The source of a node and of its arguments. <paramref name="label"/> is true for a name that is a variable or a procedure,
 		/// <paramref name="argumentCount"/> is the number of arguments of the procedure, to tell them from its local variables.
@@ -13,7 +15,21 @@ namespace DatExplorerIII.Scripts
 		private String GetSource(Node node, Boolean label, UInt32 argumentCount)
 		{
 			ThrowIfCancelled();
+			if (++_expressionDepth > MaxRecursionDepth)
+				throw new ScriptFormatException("Error: Expression is too deeply nested");
 
+			try
+			{
+				return GetSourceCore(node, label, argumentCount);
+			}
+			finally
+			{
+				_expressionDepth--;
+			}
+		}
+
+		private String GetSourceCore(Node node, Boolean label, UInt32 argumentCount)
+		{
 			if (node.Type == NodeType.OmittedArgument)
 				return "/* Omitted argument */";
 
@@ -182,29 +198,40 @@ namespace DatExplorerIII.Scripts
 
 		private String GetBitwiseArgumentSource(Node argument, UInt32 argumentCount)
 		{
-			if (argument.Opcode.Operator == Opcode.O_INTOP)
-				return String.Format(CultureInfo.InvariantCulture, "0x{0:X8}", argument.Opcode.Argument);
+			ThrowIfCancelled();
+			if (++_expressionDepth > MaxRecursionDepth)
+				throw new ScriptFormatException("Error: Expression is too deeply nested");
 
-			if (argument.Opcode.Operator == Opcode.O_NEGATE &&
-				argument.Arguments.Count == 1 &&
-				argument.Arguments[0].Opcode.Operator == Opcode.O_INTOP)
+			try
 			{
-				return "-" + String.Format(CultureInfo.InvariantCulture, "0x{0:X8}", argument.Arguments[0].Opcode.Argument);
-			}
+				if (argument.Opcode.Operator == Opcode.O_INTOP)
+					return String.Format(CultureInfo.InvariantCulture, "0x{0:X8}", argument.Opcode.Argument);
 
-			if (argument.IsInfix(_options) && argument.Arguments.Count >= 2)
+				if (argument.Opcode.Operator == Opcode.O_NEGATE &&
+					argument.Arguments.Count == 1 &&
+					argument.Arguments[0].Opcode.Operator == Opcode.O_INTOP)
+				{
+					return "-" + String.Format(CultureInfo.InvariantCulture, "0x{0:X8}", argument.Arguments[0].Opcode.Argument);
+				}
+
+				if (argument.Type != NodeType.ConditionalExpression && argument.IsInfix(_options) && argument.Arguments.Count >= 2)
+				{
+					OpcodeAttributes attributes = argument.Opcode.GetAttributes(_options);
+					String left = ArgumentNeedsParentheses(argument, argument.Arguments[0], Association.Left)
+						? "(" + GetBitwiseArgumentSource(argument.Arguments[0], argumentCount) + ")"
+						: GetBitwiseArgumentSource(argument.Arguments[0], argumentCount);
+					String right = ArgumentNeedsParentheses(argument, argument.Arguments[1], Association.Right)
+						? "(" + GetBitwiseArgumentSource(argument.Arguments[1], argumentCount) + ")"
+						: GetBitwiseArgumentSource(argument.Arguments[1], argumentCount);
+					return left + " " + attributes.Name + " " + right;
+				}
+
+				return GetSource(argument, false, argumentCount);
+			}
+			finally
 			{
-				OpcodeAttributes attributes = argument.Opcode.GetAttributes(_options);
-				String left = ArgumentNeedsParentheses(argument, argument.Arguments[0], Association.Left)
-					? "(" + GetBitwiseArgumentSource(argument.Arguments[0], argumentCount) + ")"
-					: GetBitwiseArgumentSource(argument.Arguments[0], argumentCount);
-				String right = ArgumentNeedsParentheses(argument, argument.Arguments[1], Association.Right)
-					? "(" + GetBitwiseArgumentSource(argument.Arguments[1], argumentCount) + ")"
-					: GetBitwiseArgumentSource(argument.Arguments[1], argumentCount);
-				return left + " " + attributes.Name + " " + right;
+				_expressionDepth--;
 			}
-
-			return GetSource(argument, false, argumentCount);
 		}
 
 		private static Boolean IsBitwiseOperator(Opcode op)

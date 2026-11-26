@@ -32,6 +32,19 @@ namespace DatExplorerIII.Tests
 			Byte[] badMagic = new Byte[64];
 			badMagic[0] = (Byte)'N';
 			Assert.Throws<InvalidDataException>(() => BikReader.Read(badMagic));
+
+			// Huge dimensions (16384 x 16384) must be rejected before frame buffer allocation.
+			Byte[] huge = new Byte[44 + 8 + 4];
+			huge[0] = (Byte)'B';
+			huge[1] = (Byte)'I';
+			huge[2] = (Byte)'K';
+			huge[3] = (Byte)'i';
+			BinaryPrimitives.WriteUInt32LittleEndian(huge.AsSpan(8, 4), 1);
+			BinaryPrimitives.WriteUInt32LittleEndian(huge.AsSpan(20, 4), 16384);
+			BinaryPrimitives.WriteUInt32LittleEndian(huge.AsSpan(24, 4), 16384);
+			BinaryPrimitives.WriteUInt32LittleEndian(huge.AsSpan(44, 4), 52u | 1u);
+			BinaryPrimitives.WriteUInt32LittleEndian(huge.AsSpan(48, 4), 56u);
+			Assert.Throws<InvalidDataException>(() => BikReader.Read(huge));
 		}
 
 		[Fact]

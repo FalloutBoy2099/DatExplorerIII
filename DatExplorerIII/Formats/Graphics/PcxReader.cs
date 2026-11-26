@@ -44,7 +44,17 @@ namespace DatExplorerIII.Formats.Graphics
 
 			// The lines, one plane after the other, decompressed.
 			Int32 rowSize = lineBytes * planes;
-			Byte[] raw = new Byte[(Int64)rowSize * height > Int32.MaxValue ? throw new InvalidDataException("The picture is too large.") : rowSize * height];
+			Int64 rawBytes = (Int64)rowSize * height;
+			Int64 maxRawBytes = MaxPixels * 4;
+			Int64 availableBytes = data.Length - HeaderSize;
+			Int64 maxPossibleBytes = data[2] == 0 ? availableBytes : availableBytes * 63L;
+			if (rawBytes > maxRawBytes)
+				throw new InvalidDataException("The picture is too large.");
+
+			if (rawBytes > maxPossibleBytes)
+				throw new InvalidDataException("The picture is incomplete.");
+
+			Byte[] raw = new Byte[rawBytes];
 			Int32 position = HeaderSize;
 			Int32 written = 0;
 			if (data[2] == 0)

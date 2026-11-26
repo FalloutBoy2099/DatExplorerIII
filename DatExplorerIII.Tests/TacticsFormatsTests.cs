@@ -115,6 +115,11 @@ namespace DatExplorerIII.Tests
 			BinaryPrimitives.WriteUInt32LittleEndian(tooBig.AsSpan(8), 0x7FFFFFFF);
 			Assert.Throws<InvalidDataException>(() => ZarReader.Read(tooBig));
 
+			Byte[] tooManyPixels = (Byte[])valid.Clone();
+			BinaryPrimitives.WriteUInt32LittleEndian(tooManyPixels.AsSpan(8), 16384);
+			BinaryPrimitives.WriteUInt32LittleEndian(tooManyPixels.AsSpan(12), 16384);
+			Assert.Throws<InvalidDataException>(() => ZarReader.Read(tooManyPixels));
+
 			Byte[] empty = (Byte[])valid.Clone();
 			BinaryPrimitives.WriteUInt32LittleEndian(empty.AsSpan(8), 0);
 			Assert.Throws<InvalidDataException>(() => ZarReader.Read(empty));

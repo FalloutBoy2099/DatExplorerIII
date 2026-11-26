@@ -25,6 +25,8 @@ namespace DatExplorerIII.Formats.Graphics
 		private const Int32 MaxCount = 100_000;
 		private const Int32 MaxDirections = 128;
 		private const Int32 MaxSide = 16_384;
+		private const Int64 MaxFramePixels = 16L * 1024 * 1024;
+		private const Int64 MaxCollectionBytes = 256L * 1024 * 1024;
 		private const Int32 MaxPayload = 512 * 1024 * 1024;
 		private const Int32 PaletteColors = 256;
 		private const Int32 Layers = 4;
@@ -131,11 +133,25 @@ namespace DatExplorerIII.Formats.Graphics
 			Int32 directions = collection.DirectionCount;
 			Int32 perLayer = frames * directions;
 			Byte[]?[] pictures = new Byte[perLayer][];
+			Int64 totalBytes = 0;
 			for (Int32 i = 0; i < perLayer; i++)
 			{
 				Rectangle rectangle = collection.Rectangles[i];
-				if (rectangle.Width is >= 1 and <= MaxSide && rectangle.Height is >= 1 and <= MaxSide)
-					pictures[i] = new Byte[rectangle.Width * rectangle.Height * 4];
+				Int64 width = rectangle.WidthLong;
+				Int64 height = rectangle.HeightLong;
+				if (width is >= 1 and <= MaxSide && height is >= 1 and <= MaxSide)
+				{
+					Int64 pixels = width * height;
+					if (pixels > MaxFramePixels)
+						throw new InvalidDataException("A picture of the sprite is too large.");
+
+					Int64 bytes = pixels * 4;
+					totalBytes += bytes;
+					if (totalBytes > MaxCollectionBytes)
+						throw new InvalidDataException("The pictures of the sprite are too large.");
+
+					pictures[i] = new Byte[bytes];
+				}
 			}
 
 			Cursor cursor = new(payload, 0);
@@ -227,17 +243,25 @@ namespace DatExplorerIII.Formats.Graphics
 			// The stream is read for the size it declares: the pictures of the next collection follow it.
 			using MemoryStream compressed = new(data, at, end - at, false);
 			using ZLibStream inflater = new(compressed, CompressionMode.Decompress);
-			Byte[] payload = new Byte[size];
+			using MemoryStream output = new(Math.Min(size, 65536));
+			Byte[] buffer = new Byte[65536];
 			try
 			{
-				inflater.ReadExactly(payload);
+				while (output.Length < size)
+				{
+					Int32 read = inflater.Read(buffer, 0, (Int32)Math.Min(buffer.Length, size - output.Length));
+					if (read == 0)
+						throw new InvalidDataException("The pictures of the sprite are incomplete.");
+
+					output.Write(buffer, 0, read);
+				}
 			}
 			catch (Exception exception) when (exception is EndOfStreamException or InvalidDataException)
 			{
 				throw new InvalidDataException("The pictures of the sprite cannot be inflated.", exception);
 			}
 
-			return payload;
+			return output.ToArray();
 		}
 
 		/// <summary>Draws a layer over a picture, mixing the colors where the layer is partly transparent.</summary>
@@ -288,9 +312,13 @@ namespace DatExplorerIII.Formats.Graphics
 
 		private readonly record struct Rectangle(Int32 Left, Int32 Top, Int32 Right, Int32 Bottom)
 		{
-			public Int32 Width => Right - Left;
+			public Int64 WidthLong => (Int64)Right - Left;
 
-			public Int32 Height => Bottom - Top;
+			public Int64 HeightLong => (Int64)Bottom - Top;
+
+			public Int32 Width => (Int32)WidthLong;
+
+			public Int32 Height => (Int32)HeightLong;
 		}
 
 		/// <summary>Reads the fields of the header one after the other, and refuses what is outside of the data.</summary>

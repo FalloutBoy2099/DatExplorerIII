@@ -422,6 +422,7 @@ namespace DatExplorerIII.ViewModels.Main
 		public void Shutdown()
 		{
 			CancelMessageScan();
+			Comparison.Dispose();
 			Preview.Dispose();
 			foreach (FolderNode root in Roots)
 			{

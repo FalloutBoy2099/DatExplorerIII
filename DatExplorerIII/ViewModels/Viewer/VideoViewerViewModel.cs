@@ -14,6 +14,7 @@ namespace DatExplorerIII.ViewModels.Viewer
 	using Models.Graphics;
 	using Services.Interface;
 	using Services.Media;
+	using Services.Platform;
 
 	/// <summary>
 	/// A movie shown in the viewer: the picture, a button to play or pause it with its sound, a bar to move in it, and its
@@ -170,7 +171,21 @@ namespace DatExplorerIII.ViewModels.Viewer
 			// Jumping needs the states of the decoding that are saved as the movie is decoded: made in the background.
 			_building = new CancellationTokenSource();
 			CancellationToken token = _building.Token;
-			_ = Task.Run(() => movie.BuildCheckpoints(token), token);
+			_ = Task.Run(() =>
+			{
+				try
+				{
+					movie.BuildCheckpoints(token);
+				}
+				catch (OperationCanceledException)
+				{
+					// Another movie was chosen or the viewer closed.
+				}
+				catch (Exception exception)
+				{
+					ErrorLog.Write(exception);
+				}
+			});
 		}
 
 		public void Clear()

@@ -23,7 +23,13 @@ namespace DatExplorerIII.Services.Platform
 		/// <summary>Sets the readers that the user chose for extensions; they come before what the program knows.</summary>
 		public static void SetAssociations(IEnumerable<KeyValuePair<String, ViewerReader>>? associations)
 		{
-			_associations = (associations ?? []).ToDictionary(pair => Normalize(pair.Key), pair => pair.Value, StringComparer.OrdinalIgnoreCase);
+			Dictionary<String, ViewerReader> map = [with(StringComparer.OrdinalIgnoreCase)];
+			foreach (KeyValuePair<String, ViewerReader> pair in associations ?? [])
+			{
+				map[Normalize(pair.Key)] = pair.Value;
+			}
+
+			_associations = map;
 		}
 
 		/// <summary>An extension as it is kept: lower case, with a dot; empty when there is none.</summary>

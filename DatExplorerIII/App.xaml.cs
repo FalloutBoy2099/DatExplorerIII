@@ -52,6 +52,7 @@ namespace DatExplorerIII
 			MainWindow = window;
 
 			_singleInstance = new SingleInstance(SingleInstance.DefaultPipeName, paths => Dispatcher.InvokeAsync(() => OnOtherLaunch(window, viewModel, paths)));
+			ApplySingleInstance(viewModel.IsSingleInstance);
 			viewModel.PropertyChanged += (_, args) =>
 			{
 				if (args.PropertyName == nameof(MainViewModel.IsSingleInstance))
@@ -60,8 +61,15 @@ namespace DatExplorerIII
 
 			window.Loaded += async (_, _) =>
 			{
-				ApplySingleInstance(viewModel.IsSingleInstance);
-				await viewModel.StartAsync(e.Args);
+				try
+				{
+					await viewModel.StartAsync(e.Args);
+				}
+				catch (Exception exception)
+				{
+					ErrorLog.Write(exception);
+					new DialogService().ShowError(Loc.Get("Str.UnexpectedError") + Environment.NewLine + ErrorText.Describe(exception));
+				}
 			};
 			window.Show();
 		}
@@ -125,15 +133,25 @@ namespace DatExplorerIII
 		/// <summary>Another launch handed its files over: the window comes to the front and opens them.</summary>
 		private static async void OnOtherLaunch(Views.Main.MainWindow window, MainViewModel viewModel, IReadOnlyList<String> paths)
 		{
-			if (window.WindowState == WindowState.Minimized)
-				SystemCommands.RestoreWindow(window);
+			try
+			{
+				if (window.IsVisible)
+				{
+					if (window.WindowState == WindowState.Minimized)
+						SystemCommands.RestoreWindow(window);
 
-			window.Activate();
-			window.Topmost = true;
-			window.Topmost = false;
+					window.Activate();
+					window.Topmost = true;
+					window.Topmost = false;
+				}
 
-			if (paths.Count > 0)
-				await viewModel.OpenFromAnotherInstanceAsync(paths);
+				if (paths.Count > 0)
+					await viewModel.OpenFromAnotherInstanceAsync(paths);
+			}
+			catch (Exception exception)
+			{
+				ErrorLog.Write(exception);
+			}
 		}
 
 		private static void OnUnhandledException(Object sender, DispatcherUnhandledExceptionEventArgs e)

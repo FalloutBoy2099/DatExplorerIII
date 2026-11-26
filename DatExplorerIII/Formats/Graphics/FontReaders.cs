@@ -19,6 +19,7 @@ namespace DatExplorerIII.Formats.Graphics
 		private const Int32 GlyphCount = 256;
 		private const Int32 DataStart = DirectoryStart + GlyphCount * EntrySize;
 		private const Int32 MaxSide = 1024;
+		private const Int64 MaxTotalPixels = 16L * 1024 * 1024;
 
 		/// <summary>True when the data starts like an AAF font.</summary>
 		public static Boolean IsAaf(ReadOnlySpan<Byte> data)
@@ -38,6 +39,7 @@ namespace DatExplorerIII.Formats.Graphics
 			Int32 lineSpacing = BinaryPrimitives.ReadUInt16BigEndian(data.AsSpan(10));
 
 			List<FontGlyph> glyphs = [with(GlyphCount)];
+			Int64 totalPixels = 0;
 			for (Int32 index = 0; index < GlyphCount; index++)
 			{
 				ReadOnlySpan<Byte> entry = data.AsSpan(DirectoryStart + index * EntrySize, EntrySize);
@@ -54,6 +56,10 @@ namespace DatExplorerIII.Formats.Graphics
 					glyphs.Add(new FontGlyph(width, glyphHeight, []));
 					continue;
 				}
+
+				totalPixels += size;
+				if (totalPixels > MaxTotalPixels)
+					throw new InvalidDataException("The font is too large.");
 
 				if (offset + size > data.Length)
 					throw new InvalidDataException("A character is outside the file.");
@@ -78,6 +84,7 @@ namespace DatExplorerIII.Formats.Graphics
 		private const Int32 EntrySize = 8;
 		private const Int32 MaxGlyphs = 1024;
 		private const Int32 MaxSide = 1024;
+		private const Int64 MaxTotalPixels = 16L * 1024 * 1024;
 
 		/// <exception cref="InvalidDataException">The data is not a valid FON font.</exception>
 		public static FontFile Read(Byte[] data)
@@ -100,6 +107,7 @@ namespace DatExplorerIII.Formats.Graphics
 				throw new InvalidDataException("The list of the characters is cut.");
 
 			List<FontGlyph> glyphs = [with(count)];
+			Int64 totalPixels = 0;
 			for (Int32 index = 0; index < count; index++)
 			{
 				Int32 width = ReadInt(HeaderSize + index * EntrySize);
@@ -111,6 +119,10 @@ namespace DatExplorerIII.Formats.Graphics
 				Int64 end = dataStart + offset + (Int64)bytesPerRow * height;
 				if (end > data.Length)
 					throw new InvalidDataException("A character is outside the file.");
+
+				totalPixels += (Int64)width * height;
+				if (totalPixels > MaxTotalPixels)
+					throw new InvalidDataException("The font is too large.");
 
 				Byte[] pixels = new Byte[width * height];
 				for (Int32 row = 0; row < height; row++)

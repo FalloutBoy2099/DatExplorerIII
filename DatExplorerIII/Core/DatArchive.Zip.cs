@@ -109,7 +109,7 @@ namespace DatExplorerIII.Core
 
 					return result.ToArray();
 				}
-				catch (Exception exception) when (exception is InvalidDataException or IOException or NotSupportedException or ObjectDisposedException)
+				catch (Exception exception) when (exception is InvalidDataException or IOException or NotSupportedException)
 				{
 					throw new DatException(DatErrorKind.CorruptData, $"The data of '{entry.FullPath}' is corrupted.", exception, entry.FullPath);
 				}

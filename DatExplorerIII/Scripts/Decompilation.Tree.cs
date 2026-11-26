@@ -5,6 +5,9 @@ namespace DatExplorerIII.Scripts
 
 	internal sealed partial class Decompilation
 	{
+		private const Int32 MaxCallArguments = 1024;
+		private const Int32 MaxRecursionDepth = 2048;
+
 		private static readonly Opcode[] ConditionStart = [Opcode.O_JMP, Opcode.O_CRITICAL_START];
 		private static readonly Opcode[] ConditionEnd = [Opcode.O_CRITICAL_DONE, Opcode.O_STOP_PROG];
 
@@ -12,8 +15,11 @@ namespace DatExplorerIII.Scripts
 		/// Gives each node its arguments, which are the expressions that come before it (the code is a stack machine: operands first),
 		/// and the bodies of <c>if</c> and <c>while</c> their statements. Goes on until <paramref name="endOffset"/>.
 		/// </summary>
-		private UInt32 BuildTreeBranch(List<Node> nodes, UInt32 startIndex, UInt32 endOffset, Boolean inLoop)
+		private UInt32 BuildTreeBranch(List<Node> nodes, UInt32 startIndex, UInt32 endOffset, Boolean inLoop, Int32 depth = 0)
 		{
+			if (depth > MaxRecursionDepth)
+				throw new ScriptFormatException("Error: Control flow is too deeply nested");
+
 			UInt32 index;
 			for (index = startIndex; index < nodes.Count && nodes[(Int32)index].Offset < endOffset; index++)
 			{
@@ -37,7 +43,11 @@ namespace DatExplorerIII.Scripts
 					if (nodes[countNodeIndex].Opcode.Operator != Opcode.O_INTOP)
 						throw new ScriptFormatException("Error: Invalid opcode for procedure's number of arguments");
 
-					argumentCount = nodes[countNodeIndex].Opcode.Argument + 2;
+					UInt32 rawCount = nodes[countNodeIndex].Opcode.Argument;
+					if (rawCount > MaxCallArguments)
+						throw new ScriptFormatException("Error: Too many arguments for procedure call");
+
+					argumentCount = rawCount + 2;
 				}
 				else if (op == Opcode.O_ADDREGION)
 				{
@@ -45,7 +55,11 @@ namespace DatExplorerIII.Scripts
 					if (nodes[countNodeIndex].Opcode.Operator != Opcode.O_INTOP)
 						throw new ScriptFormatException("Error: Invalid opcode for addRegion number of arguments");
 
-					argumentCount = nodes[countNodeIndex].Opcode.Argument + 1;
+					UInt32 rawCount = nodes[countNodeIndex].Opcode.Argument;
+					if (rawCount > MaxCallArguments)
+						throw new ScriptFormatException("Error: Too many arguments for addRegion");
+
+					argumentCount = rawCount + 1;
 				}
 				else if (op == Opcode.O_JMP && index > 0 && !nodes[NextNodeIndex(nodes, (Int32)index, -1)].IsExpression(_options) && inLoop)
 				{
@@ -75,6 +89,7 @@ namespace DatExplorerIII.Scripts
 
 				for (UInt32 argumentIndex = 0; argumentIndex < argumentCount; argumentIndex++)
 				{
+					ThrowIfCancelled();
 					if (argumentIndex < omittedStartIndex)
 					{
 						nodes[(Int32)index].Arguments.Insert(0, nodes[(Int32)index - 1]);
@@ -95,15 +110,15 @@ namespace DatExplorerIII.Scripts
 				{
 					List<Node> arguments = nodes[(Int32)index].Arguments;
 					UInt32 elseOffset = arguments[0].Opcode.Argument;
-					UInt32 elseIndex = BuildTreeBranch(nodes, index + 1, elseOffset, inLoop);
+					UInt32 elseIndex = BuildTreeBranch(nodes, index + 1, elseOffset, inLoop, depth + 1);
 					UInt32 skipIndex = 0;
 					Node jumpNode = nodes[(Int32)elseIndex - 1];
-					if (jumpNode.Opcode.Operator == Opcode.O_JMP)
+					if (jumpNode.Opcode.Operator == Opcode.O_JMP && jumpNode.Arguments.Count > 0 && jumpNode.Arguments[0].Opcode.Operator == Opcode.O_INTOP)
 					{
-						UInt32 skipOffset = jumpNode.Opcode.Argument;
+						UInt32 skipOffset = jumpNode.Arguments[0].Opcode.Argument;
 						if (skipOffset > nodes[(Int32)index].Offset)
 						{
-							skipIndex = BuildTreeBranch(nodes, elseIndex, skipOffset, inLoop);
+							skipIndex = BuildTreeBranch(nodes, elseIndex, skipOffset, inLoop, depth + 1);
 							if (elseIndex >= index + 3 && skipIndex == elseIndex + 1 && nodes[(Int32)elseIndex - 2].IsExpression(_options) && nodes[(Int32)skipIndex - 1].IsExpression(_options))
 							{
 								nodes[(Int32)index].Type = NodeType.ConditionalExpression;
@@ -121,7 +136,7 @@ namespace DatExplorerIII.Scripts
 				else if (op == Opcode.O_WHILE)
 				{
 					UInt32 endLoopOffset = nodes[(Int32)index].Arguments[0].Opcode.Argument;
-					UInt32 endLoopIndex = BuildTreeBranch(nodes, index + 1, endLoopOffset, true);
+					UInt32 endLoopIndex = BuildTreeBranch(nodes, index + 1, endLoopOffset, true, depth + 1);
 					index = endLoopIndex - 1;
 				}
 			}

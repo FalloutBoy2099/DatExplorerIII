@@ -201,7 +201,7 @@ namespace DatExplorerIII.ViewModels.Viewer
 			{
 				return EndingImages.Pick(archives, Loc.Language, death, Random.Shared) ?? EndingImages.SampleText;
 			}
-			catch (Exception exception) when (exception is DatException or IOException or InvalidDataException)
+			catch (Exception exception) when (exception is DatException or IOException or InvalidDataException or ObjectDisposedException)
 			{
 				return EndingImages.SampleText;
 			}

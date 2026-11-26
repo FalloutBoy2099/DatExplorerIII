@@ -285,7 +285,7 @@ namespace DatExplorerIII.ViewModels
 			{
 				return null;
 			}
-			catch (Exception exception) when (exception is InvalidDataException or DatException or IOException or ArgumentException or IndexOutOfRangeException or NotSupportedException)
+			catch (Exception exception) when (exception is InvalidDataException or DatException or IOException or ArgumentException or IndexOutOfRangeException or NotSupportedException or ObjectDisposedException)
 			{
 				return null;
 			}

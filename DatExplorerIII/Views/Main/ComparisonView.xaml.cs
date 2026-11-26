@@ -17,15 +17,58 @@ namespace DatExplorerIII.Views.Main
 		private const Double NumbersWidth = 44;
 		private const Double CellPadding = 16;
 
+		private Boolean _subscribed;
+
 		public ComparisonView()
 		{
 			InitializeComponent();
+			Loaded += OnLoaded;
+			Unloaded += (_, _) => Unsubscribe();
+			Subscribe();
+		}
+
+		private void OnLoaded(Object sender, RoutedEventArgs e)
+		{
+			if (_subscribed)
+				return;
+
+			Subscribe();
+			FitDiffColumns();
+		}
+
+		private void Subscribe()
+		{
+			if (_subscribed)
+				return;
+
+			DependencyPropertyDescriptor descriptor = DependencyPropertyDescriptor.FromProperty(ItemsControl.ItemsSourceProperty, typeof(DataGrid));
 			foreach (DataGrid grid in new[] { DiffLeftGrid, DiffRightGrid })
 			{
-				DependencyPropertyDescriptor.FromProperty(ItemsControl.ItemsSourceProperty, typeof(DataGrid)).AddValueChanged(grid, (_, _) => FitDiffColumns());
-				grid.SizeChanged += (_, _) => FitDiffColumns();
+				descriptor.AddValueChanged(grid, OnDiffItemsSourceChanged);
+				grid.SizeChanged += OnDiffGridSizeChanged;
 			}
+
+			_subscribed = true;
 		}
+
+		private void Unsubscribe()
+		{
+			if (!_subscribed)
+				return;
+
+			DependencyPropertyDescriptor descriptor = DependencyPropertyDescriptor.FromProperty(ItemsControl.ItemsSourceProperty, typeof(DataGrid));
+			foreach (DataGrid grid in new[] { DiffLeftGrid, DiffRightGrid })
+			{
+				descriptor.RemoveValueChanged(grid, OnDiffItemsSourceChanged);
+				grid.SizeChanged -= OnDiffGridSizeChanged;
+			}
+
+			_subscribed = false;
+		}
+
+		private void OnDiffItemsSourceChanged(Object? sender, EventArgs e) => FitDiffColumns();
+
+		private void OnDiffGridSizeChanged(Object sender, SizeChangedEventArgs e) => FitDiffColumns();
 
 		/// <summary>
 		/// Each text is in a grid of its own, with its own horizontal scroll bar (the vertical ones follow each other). A line that is

@@ -21,7 +21,7 @@ namespace DatExplorerIII.ViewModels
 	/// different or only on one side, and the copy or move of files from one to the other. The main view model owns one and
 	/// gives it, through <see cref="IComparisonHost"/>, what it needs of the archives that are open.
 	/// </summary>
-	public sealed class ComparisonController : ObservableObject
+	public sealed class ComparisonController : ObservableObject, IDisposable
 	{
 		private const Int32 MaxListedItems = 12;
 
@@ -285,11 +285,16 @@ namespace DatExplorerIII.ViewModels
 			_host.StatusText = _comparison!.SummaryText;
 		}
 
-		private void CloseComparison()
+		public void Dispose()
 		{
 			ComparisonViewModel? comparison = _comparison;
 			Current = null;
 			comparison?.Dispose();
+		}
+
+		private void CloseComparison()
+		{
+			Dispose();
 			_host.RefreshItems();
 			_host.StatusText = Loc.Get("Str.Ready");
 		}

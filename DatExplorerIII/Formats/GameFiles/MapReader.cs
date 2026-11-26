@@ -89,7 +89,7 @@ namespace DatExplorerIII.Formats.GameFiles
 
 			try
 			{
-				if (globalVariables < 0 || localVariables < 0 || (Int64)(globalVariables + localVariables) * 4 > cursor.Remaining)
+				if (globalVariables < 0 || localVariables < 0 || ((Int64)globalVariables + localVariables) * 4 > cursor.Remaining)
 					throw new InvalidDataException("The number of variables is not valid.");
 
 				cursor.Skip(((Int64)globalVariables + localVariables) * 4);
@@ -293,7 +293,7 @@ namespace DatExplorerIII.Formats.GameFiles
 
 				case 2:
 					Int32 sceneryType = resources?.SubtypeOf(pid) ?? throw new InvalidDataException($"The prototype of a piece of scenery ({pid:X8}) was not found: the objects cannot be read.");
-					ReadScenery(cursor, version, sceneryType, elevation, position, transitions);
+					ReadScenery(cursor, version, resources, sceneryType, elevation, position, transitions);
 					break;
 
 				case 5 when index is >= FirstExitGrid and <= LastExitGrid:
@@ -319,7 +319,7 @@ namespace DatExplorerIII.Formats.GameFiles
 		}
 
 		/// <summary>The words after the common ones for a piece of scenery; stairs and ladders lead to another map.</summary>
-		private static void ReadScenery(Cursor cursor, Int32 version, Int32 sceneryType, Int32 elevation, Int32 position, List<MapTransition> transitions)
+		private static void ReadScenery(Cursor cursor, Int32 version, MapResources? resources, Int32 sceneryType, Int32 elevation, Int32 position, List<MapTransition> transitions)
 		{
 			switch ((SceneryType)sceneryType)
 			{
@@ -360,7 +360,7 @@ namespace DatExplorerIII.Formats.GameFiles
 
 			void AddBuiltTransition(UInt32 builtTile, Int32 map, MapTransitionKind kind)
 			{
-				transitions.Add(new MapTransition(kind, elevation, position, map, (Int32)(builtTile & 0x03FFFFFF), (Int32)(builtTile >> 29), null));
+				transitions.Add(new MapTransition(kind, elevation, position, map, (Int32)(builtTile & 0x03FFFFFF), (Int32)(builtTile >> 29), map >= 0 ? resources?.MapName(map) : null));
 			}
 		}
 

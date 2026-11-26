@@ -64,7 +64,7 @@ namespace DatExplorerIII.Core
 			UInt32 indexSize = BinaryPrimitives.ReadUInt32LittleEndian(tail.AsSpan(8));
 
 			// The length counts the entry count (4 bytes) and the footer; the names are part of the entries.
-			if (length < footerSize || indexSize < footerSize + 4 || indexSize > length || nameTableSize > indexSize)
+			if (length < footerSize || indexSize < footerSize + 4 || indexSize > length || indexSize > Int32.MaxValue || nameTableSize > indexSize)
 				return false;
 
 			Byte[] guid = new Byte[ArcanumGuidSize];
@@ -89,7 +89,7 @@ namespace DatExplorerIII.Core
 			Boolean hasGuid = magic == ArcanumGuidMagic;
 			Int64 footerSize = (hasGuid ? ArcanumGuidSize : 0) + ArcanumLegacyTailSize;
 			UInt32 indexSize = BinaryPrimitives.ReadUInt32LittleEndian(tail.AsSpan(8));
-			if (length < footerSize || indexSize < footerSize + 4 || indexSize > length)
+			if (length < footerSize || indexSize < footerSize + 4 || indexSize > length || indexSize > Int32.MaxValue)
 				return false;
 
 			Byte[] guid = new Byte[ArcanumGuidSize];

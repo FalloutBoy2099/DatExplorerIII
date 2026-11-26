@@ -13,6 +13,7 @@ namespace DatExplorerIII.Formats.Movies
 	{
 		private const Int32 HeaderSize = 44;
 		private const Int32 MaxDimension = 32767;
+		private const Int64 MaxPixels = 4096L * 4096;
 		private const Int32 MaxFrames = 1_000_000;
 		private const UInt32 AlphaFlag = 0x100000;
 
@@ -37,7 +38,7 @@ namespace DatExplorerIII.Formats.Movies
 			UInt32 videoFlags = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(36, 4));
 			Int32 trackCount = (Int32)BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(40, 4));
 
-			if (width <= 0 || height <= 0 || width > MaxDimension || height > MaxDimension)
+			if (width <= 0 || height <= 0 || width > MaxDimension || height > MaxDimension || (Int64)width * height > MaxPixels)
 				throw new InvalidDataException("Invalid Bink movie dimensions.");
 
 			if (frameCount <= 0 || frameCount > MaxFrames)
@@ -126,9 +127,9 @@ namespace DatExplorerIII.Formats.Movies
 				if (offset + 4 > end)
 					continue;
 
-				Int32 packetSize = (Int32)BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(offset, 4));
-				if (packetSize > 0 && offset + 4 + packetSize <= end)
-					decoder.DecodePacket(data, offset + 4, packetSize, pcm);
+				UInt32 packetSize = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(offset, 4));
+				if (packetSize > 0 && packetSize <= (UInt32)(end - offset - 4))
+					decoder.DecodePacket(data, offset + 4, (Int32)packetSize, pcm);
 			}
 
 			return BikAudioDecoder.CreateClip(pcm, decoder.SampleRate, decoder.Channels);

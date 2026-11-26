@@ -82,17 +82,7 @@ namespace DatExplorerIII.Formats.Movies
 			bands.Add(halfLen);
 			_bands = bands.ToArray();
 
-			_root = _isDct
-				? 2.0f / (MathF.Sqrt(_frameLen) * 32768.0f) * 32768.0f
-				: 1.0f / (MathF.Sqrt(_frameLen) * 0.5f);
-
-			// Actually in Bink RDFT/DCT: quantTable[i] = exp(i * 0.152891647872219538) * root
-			// Wait: for RDFT, output samples are in [-32768, 32767] directly when root = 2 / sqrt(frameLen)?
-			// Let's compute standard Bink root:
-			// For RDFT: root = 2.0 / (sqrt(frame_len) * 32768.0) when outputting float [-1..1], so for int16 [-32768..32767] it is 2.0 / sqrt(frame_len)!
-			_root = _isDct
-				? 2.0f / MathF.Sqrt(_frameLen)
-				: 2.0f / MathF.Sqrt(_frameLen);
+			_root = 2.0f / MathF.Sqrt(_frameLen);
 
 			_quantTable = new Single[96];
 			for (Int32 i = 0; i < 96; i++)
@@ -122,23 +112,26 @@ namespace DatExplorerIII.Formats.Movies
 		public Int32 Channels => _outputChannels;
 
 		/// <summary>Decodes one audio packet from a Bink frame and appends 16-bit PCM samples to <paramref name="pcmOut"/>.</summary>
+		public const Int32 MaxPcmBytes = 256 * 1024 * 1024;
+
 		public void DecodePacket(Byte[] data, Int32 offset, Int32 length, List<Byte> pcmOut)
 		{
-			if (length <= 4)
+			if (length <= 4 || pcmOut.Count >= MaxPcmBytes)
 				return;
 
 			UInt32 reportedSize = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(offset, 4));
 			BikBitReader reader = new(data, offset + 4, length - 4);
-			Int32 bytesProduced = 0;
+			Int64 bytesProduced = 0;
 			Int16[] blockSamples = new Int16[_channels * _frameLen];
 
-			while (bytesProduced < reportedSize && reader.BitsRemaining >= 32)
+			while (bytesProduced < reportedSize && pcmOut.Count < MaxPcmBytes && reader.BitsRemaining >= 32)
 			{
 				Int32 produced = DecodeBlock(ref reader, blockSamples);
 				if (produced > 0)
 				{
-					Int32 bytesToCopy = Math.Min(produced * 2, (Int32)(reportedSize - bytesProduced));
-					if (bytesToCopy <= 0)
+					Int64 remaining = Math.Min((Int64)reportedSize - bytesProduced, MaxPcmBytes - pcmOut.Count);
+					Int32 bytesToCopy = (Int32)Math.Min((Int64)produced * 2, remaining);
+					if (bytesToCopy <= 1)
 						break;
 
 					for (Int32 i = 0; i < bytesToCopy / 2; i++)
@@ -262,8 +255,11 @@ namespace DatExplorerIII.Formats.Movies
 
 		private static Int16 ClampToInt16(Single value)
 		{
-			Int32 v = (Int32)MathF.Round(value);
-			return (Int16)Math.Clamp(v, Int16.MinValue, Int16.MaxValue);
+			if (Single.IsNaN(value))
+				return 0;
+
+			Single clamped = Math.Clamp(MathF.Round(value), Int16.MinValue, Int16.MaxValue);
+			return (Int16)clamped;
 		}
 
 		private void InverseRdft(Single[] coeffs, Single[] output)

@@ -85,10 +85,12 @@ namespace DatExplorerIII.Formats.Movies
 
 			Int32 mbW = (_width + 15) / 16;
 			Int32 mbH = (_height + 15) / 16;
+			Int32 uvMbW = (mbW + 1) & ~1;
+			Int32 uvMbH = (mbH + 1) & ~1;
 			_strideY = mbW * 16;
 			_heightY = mbH * 16;
-			_strideUv = mbW * 8;
-			_heightUv = mbH * 8;
+			_strideUv = uvMbW * 8;
+			_heightUv = uvMbH * 8;
 
 			_curY = new Byte[_strideY * _heightY];
 			_prevY = new Byte[_strideY * _heightY];
@@ -113,7 +115,7 @@ namespace DatExplorerIII.Formats.Movies
 			Rewind();
 		}
 
-		public Int32 FrameBytes => _width * _height * 4;
+		public Int32 FrameBytes => checked(_width * _height * 4);
 
 		public Int32 FramePosition => _frame;
 
@@ -179,8 +181,11 @@ namespace DatExplorerIII.Formats.Movies
 				if (pos + 4 > end)
 					return false;
 
-				Int32 packetSize = (Int32)BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(pos, 4));
-				pos += 4 + packetSize;
+				UInt32 packetSize = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(pos, 4));
+				if (packetSize > (UInt32)(end - pos - 4))
+					return false;
+
+				pos += 4 + (Int32)packetSize;
 			}
 
 			if (pos < end)
@@ -356,8 +361,12 @@ namespace DatExplorerIII.Formats.Movies
 								case RawBlock:
 								{
 									Bundle colBundle = _bundles[Colors];
-									Buffer.BlockCopy(colBundle.Data, colBundle.CurPtr, ublock, 0, 64);
-									colBundle.CurPtr += 64;
+									Int32 available = Math.Clamp(colBundle.Data.Length - colBundle.CurPtr, 0, 64);
+									if (available > 0)
+										Buffer.BlockCopy(colBundle.Data, colBundle.CurPtr, ublock, 0, available);
+									if (available < 64)
+										Array.Clear(ublock, available, 64 - available);
+									colBundle.CurPtr += available;
 									break;
 								}
 							}
@@ -467,8 +476,14 @@ namespace DatExplorerIII.Formats.Movies
 						{
 							Bundle colBundle = _bundles[Colors];
 							for (Int32 row = 0; row < 8; row++)
-								Buffer.BlockCopy(colBundle.Data, colBundle.CurPtr + row * 8, dst, blockOffset + row * stride, 8);
-							colBundle.CurPtr += 64;
+							{
+								Int32 srcOff = colBundle.CurPtr + (row * 8);
+								if (srcOff + 8 <= colBundle.Data.Length)
+									Buffer.BlockCopy(colBundle.Data, srcOff, dst, blockOffset + (row * stride), 8);
+								else
+									Array.Clear(dst, blockOffset + (row * stride), 8);
+							}
+							colBundle.CurPtr = Math.Min(colBundle.Data.Length, colBundle.CurPtr + 64);
 							break;
 						}
 					}
@@ -781,9 +796,12 @@ namespace DatExplorerIII.Formats.Movies
 		{
 			Bundle b = _bundles[bundle];
 			if (bundle < XOff || bundle == Run)
-				return b.Data[b.CurPtr++];
+				return b.CurPtr < b.Data.Length ? b.Data[b.CurPtr++] : 0;
 			if (bundle == XOff || bundle == YOff)
-				return unchecked((SByte)b.Data[b.CurPtr++]);
+				return b.CurPtr < b.Data.Length ? unchecked((SByte)b.Data[b.CurPtr++]) : 0;
+			if (b.CurPtr + 2 > b.Data.Length)
+				return 0;
+
 			Int16 ret = BinaryPrimitives.ReadInt16LittleEndian(b.Data.AsSpan(b.CurPtr, 2));
 			b.CurPtr += 2;
 			return ret;

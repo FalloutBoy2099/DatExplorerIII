@@ -70,17 +70,25 @@ namespace DatExplorerIII.Formats.GameFiles
 		{
 			using MemoryStream compressed = new(data, start, data.Length - start, false);
 			using ZLibStream inflater = new(compressed, CompressionMode.Decompress);
-			Byte[] content = new Byte[size];
+			using MemoryStream output = new(Math.Min(size, 65536));
+			Byte[] buffer = new Byte[65536];
 			try
 			{
-				inflater.ReadExactly(content);
+				while (output.Length < size)
+				{
+					Int32 read = inflater.Read(buffer, 0, (Int32)Math.Min(buffer.Length, size - output.Length));
+					if (read == 0)
+						throw new InvalidDataException("The data of the mission is incomplete.");
+
+					output.Write(buffer, 0, read);
+				}
 			}
 			catch (Exception exception) when (exception is EndOfStreamException or InvalidDataException)
 			{
 				throw new InvalidDataException("The data of the mission cannot be inflated.", exception);
 			}
 
-			return content;
+			return output.ToArray();
 		}
 
 		/// <summary>

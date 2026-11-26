@@ -224,6 +224,7 @@ namespace DatExplorerIII.ViewModels.Viewer
 
 		public void Dispose()
 		{
+			_generation++;
 			Stop();
 			_player.Dispose();
 		}

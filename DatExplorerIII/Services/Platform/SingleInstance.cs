@@ -61,7 +61,18 @@ namespace DatExplorerIII.Services.Platform
 				return false;
 			}
 
-			_marker = new EventWaitHandle(false, EventResetMode.ManualReset, MarkerName(_pipeName));
+			EventWaitHandle marker;
+			try
+			{
+				marker = new EventWaitHandle(false, EventResetMode.ManualReset, MarkerName(_pipeName));
+			}
+			catch
+			{
+				first.Dispose();
+				throw;
+			}
+
+			_marker = marker;
 			_stop = new CancellationTokenSource();
 			_loop = Task.Run(() => ListenAsync(first, _stop.Token));
 			return true;
@@ -80,16 +91,18 @@ namespace DatExplorerIII.Services.Platform
 			if (stop != null)
 			{
 				stop.Cancel();
+				Boolean completed = true;
 				try
 				{
-					loop?.Wait(TimeSpan.FromSeconds(2));
+					completed = loop == null || loop.Wait(TimeSpan.FromSeconds(2));
 				}
 				catch (AggregateException)
 				{
 					// The loop ended by being cancelled.
 				}
 
-				stop.Dispose();
+				if (completed)
+					stop.Dispose();
 			}
 		}
 
@@ -112,14 +125,27 @@ namespace DatExplorerIII.Services.Platform
 
 				marker.Dispose();
 
-				using NamedPipeClientStream client = new(".", pipeName, PipeDirection.InOut, PipeOptions.CurrentUserOnly);
-				client.Connect(timeoutMilliseconds);
+				using NamedPipeClientStream client = new(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+				using CancellationTokenSource timeout = new(timeoutMilliseconds);
+				return Task.Run(() => SendAsync(client, paths, timeout.Token)).GetAwaiter().GetResult();
+			}
+			catch (Exception exception) when (exception is TimeoutException or OperationCanceledException or IOException or UnauthorizedAccessException or EndOfStreamException)
+			{
+				// Nobody listens (or it does not answer): this instance runs on its own.
+				return false;
+			}
+		}
 
-				using BinaryReader reader = new(client, Encoding.UTF8, true);
-				Int32 processId = reader.ReadInt32();
-				AllowSetForegroundWindow(processId);
+		private static async Task<Boolean> SendAsync(NamedPipeClientStream client, IReadOnlyList<String> paths, CancellationToken token)
+		{
+			await client.ConnectAsync(token).ConfigureAwait(false);
 
-				using BinaryWriter writer = new(client, Encoding.UTF8, true);
+			Int32 processId = await ReadInt32Async(client, token).ConfigureAwait(false);
+			AllowSetForegroundWindow(processId);
+
+			using MemoryStream payload = new();
+			using (BinaryWriter writer = new(payload, Encoding.UTF8, true))
+			{
 				writer.Write(paths.Count);
 				foreach (String path in paths)
 				{
@@ -127,15 +153,14 @@ namespace DatExplorerIII.Services.Platform
 					writer.Write(bytes.Length);
 					writer.Write(bytes);
 				}
+			}
 
-				writer.Flush();
-				return reader.ReadByte() == 1;
-			}
-			catch (Exception exception) when (exception is TimeoutException or IOException or UnauthorizedAccessException or EndOfStreamException)
-			{
-				// Nobody listens (or it does not answer): this instance runs on its own.
-				return false;
-			}
+			await client.WriteAsync(payload.GetBuffer().AsMemory(0, (Int32)payload.Length), token).ConfigureAwait(false);
+			await client.FlushAsync(token).ConfigureAwait(false);
+
+			Byte[] ack = new Byte[1];
+			await client.ReadExactlyAsync(ack, token).ConfigureAwait(false);
+			return ack[0] == 1;
 		}
 
 		/// <summary>The name of the event that tells that an instance listens on a pipe.</summary>
@@ -149,27 +174,34 @@ namespace DatExplorerIII.Services.Platform
 		private async Task ListenAsync(NamedPipeServerStream server, CancellationToken token)
 		{
 			NamedPipeServerStream? current = server;
-			while (!token.IsCancellationRequested)
+			try
 			{
-				try
+				while (!token.IsCancellationRequested)
 				{
-					current ??= CreateServer();
-					await current.WaitForConnectionAsync(token);
-					await ServeAsync(current, token);
+					try
+					{
+						current ??= CreateServer();
+						await current.WaitForConnectionAsync(token);
+						await ServeAsync(current, token);
+					}
+					catch (OperationCanceledException) when (token.IsCancellationRequested)
+					{
+						break;
+					}
+					catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or EndOfStreamException or OperationCanceledException)
+					{
+						// A broken, invalid or too slow message: the next sender is served normally.
+					}
+					finally
+					{
+						current?.Dispose();
+						current = null;
+					}
 				}
-				catch (OperationCanceledException) when (token.IsCancellationRequested)
-				{
-					break;
-				}
-				catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or EndOfStreamException or OperationCanceledException)
-				{
-					// A broken, invalid or too slow message: the next sender is served normally.
-				}
-				finally
-				{
-					current?.Dispose();
-					current = null;
-				}
+			}
+			finally
+			{
+				current?.Dispose();
 			}
 		}
 
@@ -205,7 +237,7 @@ namespace DatExplorerIII.Services.Platform
 		private static async Task<Int32> ReadInt32Async(Stream stream, CancellationToken token)
 		{
 			Byte[] bytes = new Byte[4];
-			await stream.ReadExactlyAsync(bytes, token);
+			await stream.ReadExactlyAsync(bytes, token).ConfigureAwait(false);
 			return BitConverter.ToInt32(bytes);
 		}
 

@@ -62,17 +62,22 @@ namespace DatExplorerIII.Views.Behaviors
 		{
 			private readonly Image _control;
 			private readonly PixelImage _picture;
+			private Boolean _subscribed;
 
 			public Follower(Image control, PixelImage picture)
 			{
 				_control = control;
 				_picture = picture;
-				picture.Changed += OnChanged;
+				_control.Loaded += OnLoaded;
+				_control.Unloaded += OnUnloaded;
+				Subscribe();
 			}
 
 			public void Detach()
 			{
-				_picture.Changed -= OnChanged;
+				_control.Loaded -= OnLoaded;
+				_control.Unloaded -= OnUnloaded;
+				Unsubscribe();
 			}
 
 			public void Draw()
@@ -84,6 +89,38 @@ namespace DatExplorerIII.Views.Behaviors
 				}
 
 				bitmap.WritePixels(new Int32Rect(0, 0, _picture.Width, _picture.Height), _picture.Pixels, _picture.Stride, 0);
+			}
+
+			private void Subscribe()
+			{
+				if (_subscribed)
+					return;
+
+				_picture.Changed += OnChanged;
+				_subscribed = true;
+			}
+
+			private void Unsubscribe()
+			{
+				if (!_subscribed)
+					return;
+
+				_picture.Changed -= OnChanged;
+				_subscribed = false;
+			}
+
+			private void OnLoaded(Object sender, RoutedEventArgs e)
+			{
+				if (_subscribed)
+					return;
+
+				Subscribe();
+				Draw();
+			}
+
+			private void OnUnloaded(Object sender, RoutedEventArgs e)
+			{
+				Unsubscribe();
 			}
 
 			private void OnChanged(Object? sender, EventArgs e)

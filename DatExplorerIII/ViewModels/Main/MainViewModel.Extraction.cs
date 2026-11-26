@@ -257,6 +257,12 @@ namespace DatExplorerIII.ViewModels.Main
 
 		private void Launch(String file)
 		{
+			if (FilePolicy.IsDangerous(file))
+			{
+				_dialogs.ShowMessage(Title, Loc.Get("Str.BlockedFile"), DialogIcon.Warning);
+				return;
+			}
+
 			try
 			{
 				if (File.Exists(file))

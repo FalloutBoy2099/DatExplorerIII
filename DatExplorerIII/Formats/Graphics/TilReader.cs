@@ -14,6 +14,7 @@ namespace DatExplorerIII.Formats.Graphics
 	public static class TilReader
 	{
 		private const Int32 MaxFrames = 4096;
+		private const Int64 MaxTotalBytes = 256L * 1024 * 1024;
 		private const Int32 FrameTrailer = 8;
 		private const Int32 AfterTag = 3;
 
@@ -59,9 +60,15 @@ namespace DatExplorerIII.Formats.Graphics
 				throw new InvalidDataException("The count of pictures is impossible.");
 
 			List<ZarImage> frames = [];
+			Int64 totalBytes = 0;
 			for (Int32 i = 0; i < count; i++)
 			{
-				frames.Add(ZarReader.Decode(data, ref position, null, false));
+				ZarImage frame = ZarReader.Decode(data, ref position, null, false);
+				totalBytes += (Int64)frame.Width * frame.Height * 4;
+				if (totalBytes > MaxTotalBytes)
+					throw new InvalidDataException("The pictures of the tile are too large.");
+
+				frames.Add(frame);
 				position = Math.Min(span.Length, position + FrameTrailer);
 			}
 

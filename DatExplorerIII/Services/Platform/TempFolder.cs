@@ -31,20 +31,30 @@ namespace DatExplorerIII.Services.Platform
 		/// </summary>
 		public static void CleanStaleSessions()
 		{
+			String[] directories;
 			try
 			{
 				if (!Directory.Exists(BaseFolder))
 					return;
 
-				foreach (String directory in Directory.GetDirectories(BaseFolder))
+				directories = Directory.GetDirectories(BaseFolder);
+			}
+			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+			{
+				return;
+			}
+
+			foreach (String directory in directories)
+			{
+				try
 				{
 					if (IsStale(directory))
 						Directory.Delete(directory, true);
 				}
-			}
-			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-			{
-				// Leftovers are removed by a later session.
+				catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+				{
+					// Leftovers are removed by a later session.
+				}
 			}
 		}
 

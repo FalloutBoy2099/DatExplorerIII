@@ -135,29 +135,38 @@ namespace DatExplorerIII.Core
 				return false;
 			}
 
-			_nestedArchives.Add(nested);
-			String mountDir = directory + file.Name;
-			AddFolder(mountDir);
-
-			foreach (String folder in nested.Folders)
-				AddFolder(mountDir + '\\' + folder.TrimEnd('\\'));
-
-			foreach (DatEntry inner in nested.Entries)
+			try
 			{
-				String targetDir = inner.Directory.Length == 0
-					? mountDir + '\\'
-					: mountDir + '\\' + inner.Directory;
+				String mountDir = directory + file.Name;
+				RegisterFolder(NormalizeDirectory(mountDir));
 
-				DatEntry mounted = new(targetDir, inner.Name)
+				foreach (String folder in nested.Folders)
+					RegisterFolder(NormalizeDirectory(mountDir + '\\' + folder.TrimEnd('\\')));
+
+				foreach (DatEntry inner in nested.Entries)
 				{
-					UnpackedSize = inner.UnpackedSize,
-					PackedSize = inner.PackedSize,
-					IsCompressed = inner.IsCompressed,
-					IsDamaged = inner.IsDamaged,
-					Problem = inner.Problem,
-					NestedSource = (nested, inner)
-				};
-				Register(mounted, fromDisk: true);
+					String targetDir = inner.Directory.Length == 0
+						? mountDir + '\\'
+						: mountDir + '\\' + inner.Directory;
+
+					DatEntry mounted = new(targetDir, inner.Name)
+					{
+						UnpackedSize = inner.UnpackedSize,
+						PackedSize = inner.PackedSize,
+						IsCompressed = inner.IsCompressed,
+						IsDamaged = inner.IsDamaged,
+						Problem = inner.Problem,
+						NestedSource = (nested, inner)
+					};
+					Register(mounted, fromDisk: true);
+				}
+
+				_nestedArchives.Add(nested);
+			}
+			catch
+			{
+				nested.Dispose();
+				throw;
 			}
 
 			return true;

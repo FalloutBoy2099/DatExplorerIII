@@ -53,6 +53,18 @@ namespace DatExplorerIII.Tests
 		{
 			Assert.Throws<InvalidDataException>(() => PcxReader.Read([1, 2, 3]));
 			Assert.Throws<InvalidDataException>(() => PcxReader.Read(Pcx(4, 4, 8, 3, [1, 2])));
+
+			// Tiny file declaring huge lineBytes * planes * height must be rejected without allocating gigabytes.
+			Byte[] crafted = new Byte[129];
+			crafted[0] = 0x0A;
+			crafted[1] = 5;
+			crafted[2] = 1;
+			crafted[3] = 8;
+			BinaryPrimitives.WriteUInt16LittleEndian(crafted.AsSpan(8), 0); // width = 1
+			BinaryPrimitives.WriteUInt16LittleEndian(crafted.AsSpan(10), 8191); // height = 8192
+			crafted[65] = 4; // planes
+			BinaryPrimitives.WriteUInt16LittleEndian(crafted.AsSpan(66), 65535); // lineBytes
+			Assert.Throws<InvalidDataException>(() => PcxReader.Read(crafted));
 		}
 
 		private static Byte[] Tga(Byte type, Byte bits, Byte descriptor, Int32 width, Int32 height, params Byte[] body)
@@ -87,6 +99,17 @@ namespace DatExplorerIII.Tests
 		{
 			Assert.Throws<InvalidDataException>(() => TgaReader.Read([1, 2, 3]));
 			Assert.Throws<InvalidDataException>(() => TgaReader.Read(Tga(2, 24, 0, 4, 4, [1, 2])));
+
+			// Color map with invalid bit depth (e.g. 12 bits) must throw InvalidDataException, not IndexOutOfRangeException.
+			Byte[] badColorMap = new Byte[18 + 2 + 1];
+			badColorMap[1] = 1; // has color map
+			badColorMap[2] = 1; // indexed
+			BinaryPrimitives.WriteUInt16LittleEndian(badColorMap.AsSpan(5), 1); // mapLength = 1
+			badColorMap[7] = 12; // mapBits = 12 (invalid)
+			BinaryPrimitives.WriteUInt16LittleEndian(badColorMap.AsSpan(12), 1); // width
+			BinaryPrimitives.WriteUInt16LittleEndian(badColorMap.AsSpan(14), 1); // height
+			badColorMap[16] = 8; // pixel bits
+			Assert.Throws<InvalidDataException>(() => TgaReader.Read(badColorMap));
 		}
 
 		[Theory]

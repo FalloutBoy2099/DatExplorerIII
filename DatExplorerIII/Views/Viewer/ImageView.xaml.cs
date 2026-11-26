@@ -22,6 +22,8 @@ namespace DatExplorerIII.Views.Viewer
 	/// </summary>
 	public partial class ImageView : UserControl
 	{
+		private Int32 _activeWrites;
+
 		public ImageView()
 		{
 			InitializeComponent();
@@ -134,19 +136,24 @@ namespace DatExplorerIII.Views.Viewer
 		/// </summary>
 		private async Task WriteAsync(String title, Action write)
 		{
-			Cursor? previous = Mouse.OverrideCursor;
-			Mouse.OverrideCursor = Cursors.Wait;
+			Window? owner = Window.GetWindow(this);
+			if (_activeWrites++ == 0)
+				Mouse.OverrideCursor = Cursors.Wait;
 			try
 			{
 				await Task.Run(write);
 			}
 			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
 			{
-				MessageBox.Show(Window.GetWindow(this), exception.Message, title, MessageBoxButton.OK, MessageBoxImage.Error);
+				if (owner is { IsLoaded: true })
+					MessageBox.Show(owner, exception.Message, title, MessageBoxButton.OK, MessageBoxImage.Error);
+				else
+					MessageBox.Show(exception.Message, title, MessageBoxButton.OK, MessageBoxImage.Error);
 			}
 			finally
 			{
-				Mouse.OverrideCursor = previous;
+				if (--_activeWrites == 0)
+					Mouse.OverrideCursor = null;
 			}
 		}
 

@@ -22,9 +22,9 @@ namespace DatExplorerIII.ViewModels.Viewer
 		}
 
 		/// <summary>A file of the game: in the archive of the map first, then in the other open archives.</summary>
-		private Byte[]? ReadGameFile(DatArchive archive, String path)
+		private static Byte[]? ReadGameFile(IReadOnlyList<DatArchive> archives, String path)
 		{
-			foreach (DatArchive candidate in GameArchives(archive))
+			foreach (DatArchive candidate in archives)
 			{
 				try
 				{
@@ -34,7 +34,7 @@ namespace DatExplorerIII.ViewModels.Viewer
 
 					return candidate.ReadData(entry);
 				}
-				catch (Exception exception) when (exception is DatException or IOException or InvalidOperationException)
+				catch (Exception exception) when (exception is DatException or IOException or InvalidOperationException or ObjectDisposedException)
 				{
 					// This copy cannot be read (or the archive is being changed at this moment): another archive may hold one.
 				}

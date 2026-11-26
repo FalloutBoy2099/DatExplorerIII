@@ -105,6 +105,38 @@ namespace DatExplorerIII.Tests
 		}
 
 		[Fact]
+		public void PixelImageSource_UnsubscribesOnUnload_AndResubscribesOnLoad()
+		{
+			RunOnStaThread(() =>
+			{
+				Byte[] pixels = [10, 20, 30, 255, 40, 50, 60, 255];
+				PixelImage picture = new(2, 1, pixels);
+				Image control = new();
+
+				PixelImageSource.SetImage(control, picture);
+				WriteableBitmap bitmap = Assert.IsType<WriteableBitmap>(control.Source);
+				Byte[] read = new Byte[8];
+
+				// Unloading detaches from PixelImage.Changed so static caches do not root the control.
+				control.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
+				pixels[0] = 77;
+				picture.Invalidate();
+				bitmap.CopyPixels(read, 8, 0);
+				Assert.Equal(10, read[0]);
+
+				// Reloading re-subscribes and refreshes the bitmap with the latest pixels.
+				control.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+				bitmap.CopyPixels(read, 8, 0);
+				Assert.Equal(77, read[0]);
+
+				pixels[0] = 88;
+				picture.Invalidate();
+				bitmap.CopyPixels(read, 8, 0);
+				Assert.Equal(88, read[0]);
+			});
+		}
+
+		[Fact]
 		public void FractionOfWidthConverter_PlacesTheMarkInTheSpace()
 		{
 			FractionOfWidthConverter converter = new();

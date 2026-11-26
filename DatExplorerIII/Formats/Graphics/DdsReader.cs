@@ -104,7 +104,7 @@ namespace DatExplorerIII.Formats.Graphics
 
 			UInt32 flags = BinaryPrimitives.ReadUInt32LittleEndian(data[80..]);
 			UInt32 fourCc = BinaryPrimitives.ReadUInt32LittleEndian(data[84..]);
-			bits = ToInt(BinaryPrimitives.ReadUInt32LittleEndian(data[88..]));
+			UInt32 rawBits = BinaryPrimitives.ReadUInt32LittleEndian(data[88..]);
 			for (Int32 i = 0; i < 4; i++)
 			{
 				masks[i] = BinaryPrimitives.ReadUInt32LittleEndian(data[(92 + (i * 4))..]);
@@ -161,8 +161,10 @@ namespace DatExplorerIII.Formats.Graphics
 				}
 			}
 
-			if (bits is not (8 or 16 or 24 or 32))
+			if (rawBits is not (8 or 16 or 24 or 32))
 				return false;
+
+			bits = (Int32)rawBits;
 
 			luminance = (flags & 0x20000) != 0;
 			alphaOnly = (flags & 0x2) != 0 && (flags & 0x40) == 0 && !luminance;
@@ -217,7 +219,7 @@ namespace DatExplorerIII.Formats.Graphics
 			Int32 shift = System.Numerics.BitOperations.TrailingZeroCount(mask);
 			UInt32 max = mask >> shift;
 			UInt32 part = (value & mask) >> shift;
-			return (Byte)((part * 255u) / max);
+			return (Byte)(((UInt64)part * 255u) / max);
 		}
 
 		private static void ReadBlocks(Byte[] data, Int32 start, Int32 width, Int32 height, Compression compression, Byte[] pixels, CancellationToken token)

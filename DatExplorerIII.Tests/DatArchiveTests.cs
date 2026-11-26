@@ -194,6 +194,34 @@ namespace DatExplorerIII.Tests
 		}
 
 		[Fact]
+		public void Fallout2_QuickSave_MissingSourceFile_LeavesArchiveIntact()
+		{
+			using (DatArchive created = BuildSample(DatFormat.Fallout2, "quick-fail.dat", out _))
+			{
+				created.Save();
+			}
+
+			String path = ArchivePath("quick-fail.dat");
+			String validSource = CreateSource("ok.bin", Random(2048, 11));
+			String missingSource = CreateSource("gone.bin", Random(512, 12));
+
+			using (DatArchive archive = DatArchive.Open(path))
+			{
+				archive.AddFile(validSource, "extra\\", "ok.bin");
+				archive.AddFile(missingSource, "extra\\", "gone.bin");
+				File.Delete(missingSource);
+
+				Assert.Throws<FileNotFoundException>(() => archive.Save(quick: true));
+			}
+
+			// The existing archive on disk must remain readable and uncorrupted.
+			using DatArchive reopened = DatArchive.Open(path);
+			Assert.Equal(5, reopened.Count);
+			Assert.Equal(Compressible(5000), reopened.ReadData(reopened.Find("art\\critters\\hero.frm")!));
+			Assert.Equal(Random(33, 2), reopened.ReadData(reopened.Find("root.cfg")!));
+		}
+
+		[Fact]
 		public void Fallout2_RenameOnly_RewritesTreeWithoutChangingData()
 		{
 			using (DatArchive created = BuildSample(DatFormat.Fallout2, "rename.dat", out _))
@@ -579,6 +607,58 @@ namespace DatExplorerIII.Tests
 				Assert.Equal([1, 2, 3, 4], expanded.ReadData(datEntry));
 				Assert.Equal([10, 20, 30], expanded.ReadData(bosEntry));
 			}
+		}
+
+		[Fact]
+		public void Arcanum_EmptyFolderEdits_AreSaved()
+		{
+			String path = ArchivePath("arcanum-folders.dat");
+			using (DatArchive created = BuildSample(DatFormat.Arcanum, "arcanum-folders.dat", out _))
+			{
+				created.Save();
+			}
+
+			using (DatArchive archive = DatArchive.Open(path))
+			{
+				archive.AddFolder("empty\\nested\\");
+				Assert.NotEqual(DatPendingChanges.None, archive.PendingChanges);
+				archive.Save();
+			}
+
+			using (DatArchive reopened = DatArchive.Open(path))
+			{
+				Assert.Contains("empty\\nested\\", reopened.Folders);
+				reopened.RemoveFolder("empty\\nested\\");
+				Assert.NotEqual(DatPendingChanges.None, reopened.PendingChanges);
+				reopened.Save();
+			}
+
+			using DatArchive afterRemove = DatArchive.Open(path);
+			Assert.DoesNotContain("empty\\nested\\", afterRemove.Folders);
+		}
+
+		[Fact]
+		public void DatComparer_MountedNestedArchives_IdenticalCompressedFiles_AreIdentical()
+		{
+			String leftRoot = ArchivePath("cmp_left");
+			String rightRoot = ArchivePath("cmp_right");
+			Directory.CreateDirectory(leftRoot);
+			Directory.CreateDirectory(rightRoot);
+
+			String source = CreateSource("big.txt", Compressible(4000));
+			foreach (String dir in new[] { leftRoot, rightRoot })
+			{
+				using DatArchive inner = DatArchive.Create(Path.Combine(dir, "master.dat"), DatFormat.Fallout2);
+				inner.AddFile(source, "data\\", "big.txt");
+				inner.Save();
+			}
+
+			using DatArchive left = DatArchive.OpenFolder(leftRoot, DatFormat.Fallout2, showHidden: true, expandArchives: true);
+			using DatArchive right = DatArchive.OpenFolder(rightRoot, DatFormat.Fallout2, showHidden: true, expandArchives: true);
+
+			IReadOnlyList<DatCompareItem> items = DatComparer.Compare(left, right);
+			DatCompareItem item = Assert.Single(items);
+			Assert.Equal(DatCompareState.Identical, item.State);
 		}
 	}
 }

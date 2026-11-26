@@ -28,6 +28,7 @@ namespace DatExplorerIII.Formats.Graphics
 		private const Int32 Rotations = 8;
 		private const Int32 MaxPictureSide = 8192;
 		private const Int64 MaxPixels = 64L * 1024 * 1024;
+		private const Int64 MaxTotalPixels = 256L * 1024 * 1024;
 
 		/// <summary>True when the data starts like an art file: a plausible header and 8 bits per pixel.</summary>
 		public static Boolean IsArt(ReadOnlySpan<Byte> data)
@@ -84,13 +85,22 @@ namespace DatExplorerIII.Formats.Graphics
 			(Int32 Width, Int32 Height, Int64 Size, Int32 HotX, Int32 HotY)[] infos = new (Int32, Int32, Int64, Int32, Int32)[pictureCount];
 			Int64 position = tableStart;
 			Int64 total = 0;
+			Int64 totalPixels = 0;
 			for (Int64 i = 0; i < pictureCount; i++)
 			{
 				Int32 at = (Int32)position;
 				Int64 width = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(at));
 				Int64 height = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(at + 4));
 				Int64 size = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(at + 8));
-				if (width > MaxPictureSide || height > MaxPictureSide || width * height > MaxPixels)
+				if (width > MaxPictureSide || height > MaxPictureSide)
+					return null;
+
+				Int64 pixels = width * height;
+				if (pixels > MaxPixels)
+					return null;
+
+				totalPixels += pixels;
+				if (totalPixels > MaxTotalPixels)
 					return null;
 
 				infos[i] = ((Int32)width, (Int32)height, size, BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(at + 12)), BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(at + 16)));

@@ -68,9 +68,12 @@ namespace DatExplorerIII.Formats.Graphics
 			};
 
 			// The first level of the index is the biggest picture.
+			if (data.Length < HeaderSize + LevelSize)
+				throw new InvalidDataException("The texture is incomplete.");
+
 			UInt64 offset = BinaryPrimitives.ReadUInt64LittleEndian(span[HeaderSize..]);
 			UInt64 length = BinaryPrimitives.ReadUInt64LittleEndian(span[(HeaderSize + 8)..]);
-			if (data.Length < HeaderSize + LevelSize || offset > (UInt64)data.Length || length > (UInt64)data.Length - offset)
+			if (offset > (UInt64)data.Length || length > (UInt64)data.Length - offset)
 				throw new InvalidDataException("The texture is incomplete.");
 
 			Int32 size = checked((Int32)(width * height * (UInt32)channels));
@@ -81,7 +84,7 @@ namespace DatExplorerIII.Formats.Graphics
 				written = scheme switch
 				{
 					SchemeNone => Copy(span.Slice((Int32)offset, (Int32)length), raw),
-					SchemeZstd => new Decompressor().Unwrap(span.Slice((Int32)offset, (Int32)length), raw),
+					SchemeZstd => UnwrapZstd(span.Slice((Int32)offset, (Int32)length), raw),
 					SchemeZlib => InflateZlib(data, (Int32)offset, (Int32)length, raw),
 					_ => throw new InvalidDataException("The compression of the texture is not read."),
 				};
@@ -129,6 +132,12 @@ namespace DatExplorerIII.Formats.Graphics
 		{
 			stored[..Math.Min(stored.Length, target.Length)].CopyTo(target);
 			return Math.Min(stored.Length, target.Length);
+		}
+
+		private static Int32 UnwrapZstd(ReadOnlySpan<Byte> stored, Byte[] target)
+		{
+			using Decompressor decompressor = new();
+			return decompressor.Unwrap(stored, target);
 		}
 
 		private static Int32 InflateZlib(Byte[] data, Int32 offset, Int32 length, Byte[] target)

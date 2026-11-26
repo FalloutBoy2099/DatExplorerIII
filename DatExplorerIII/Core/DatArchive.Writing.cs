@@ -20,6 +20,8 @@ namespace DatExplorerIII.Core
 			public Dictionary<DatEntry, Placement> Placements { get; } = [];
 
 			public Int32 TreeSize { get; set; }
+
+			public Int64 ArchiveLength { get; set; }
 		}
 
 		/// <summary>
@@ -100,7 +102,7 @@ namespace DatExplorerIII.Core
 				lock (_streamLock)
 				{
 					if (_stream == null && File.Exists(FilePath))
-						ReopenStream();
+						TryReopenStream();
 				}
 
 				throw;
@@ -138,7 +140,7 @@ namespace DatExplorerIII.Core
 			_treeSize = plan.TreeSize;
 			lock (_streamLock)
 			{
-				_archiveEnd = _stream?.Length ?? 0;
+				_archiveEnd = _stream?.Length ?? plan.ArchiveLength;
 				_dataLimit = Format switch
 				{
 					DatFormat.Fallout2 => _archiveEnd - _treeSize - Fallout2FooterSize,
@@ -150,6 +152,7 @@ namespace DatExplorerIII.Core
 			_newCount = 0;
 			_renamed = false;
 			_deletedStored = false;
+			_foldersChanged = false;
 			_repairPending = false;
 			_forceRebuild = false;
 
@@ -184,12 +187,12 @@ namespace DatExplorerIII.Core
 		/// </summary>
 		private SavePlan Rebuild(IProgress<DatProgress>? progress)
 		{
-			String temporary = FilePath + ".tmp";
+			String temporary = $"{FilePath}.{Guid.NewGuid():N}.tmp";
 			SavePlan plan;
 
 			try
 			{
-				using (FileStream output = new(temporary, FileMode.Create, FileAccess.Write, FileShare.None, 81920))
+				using (FileStream output = new(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920))
 				{
 					plan = Format switch
 					{
@@ -198,6 +201,7 @@ namespace DatExplorerIII.Core
 						_ => WriteFallout2(output, progress),
 					};
 					output.Flush(true);
+					plan.ArchiveLength = output.Length;
 				}
 			}
 			catch
@@ -218,14 +222,27 @@ namespace DatExplorerIII.Core
 				catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 				{
 					TryDelete(temporary);
-					ReopenStream();
+					TryReopenStream();
 					throw new DatException(DatErrorKind.Io, exception.Message, exception, exception.Message);
 				}
 
-				ReopenStream();
+				TryReopenStream();
 			}
 
 			return plan;
+		}
+
+		private void TryReopenStream()
+		{
+			try
+			{
+				ReopenStream();
+			}
+			catch (Exception exception) when (exception is DatException or IOException or UnauthorizedAccessException)
+			{
+				_stream?.Dispose();
+				_stream = null;
+			}
 		}
 
 		/// <summary>
@@ -240,18 +257,7 @@ namespace DatExplorerIII.Core
 			}
 
 			String backup = GetBackupPath();
-			File.Move(FilePath, backup);
-
-			try
-			{
-				File.Move(temporary, FilePath);
-			}
-			catch
-			{
-				File.Move(backup, FilePath);
-				throw;
-			}
-
+			File.Replace(temporary, FilePath, backup, ignoreMetadataErrors: true);
 			BackupPath = backup;
 		}
 
@@ -442,11 +448,32 @@ namespace DatExplorerIII.Core
 				FileStream stream = _stream!;
 				SavePlan plan = new();
 
-				// The old tree starts where the data ends; bytes after the archive are dropped by the final SetLength.
-				stream.Position = _dataLimit;
-
 				List<DatEntry> added = _entries.Where(entry => entry.IsNew).ToList();
 				DatProgressThrottle throttle = new(progress, added.Count + 1);
+
+				// Read, compress and check the final size before overwriting the existing directory tree on disk.
+				Prepared[] prepared = new Prepared[added.Count];
+				Int64 endPosition = _dataLimit;
+				for (Int32 index = 0; index < added.Count; index++)
+				{
+					if (endPosition > UInt32.MaxValue)
+						throw new DatException(DatErrorKind.ArchiveTooLarge, "The archive would exceed 4 GB.");
+
+					prepared[index] = PrepareNewFile(added[index]);
+					endPosition += prepared[index].Bytes.Length;
+				}
+
+				Int64 treeSize = 4;
+				foreach (DatEntry entry in _entries)
+				{
+					treeSize += 17 + NameEncoding.GetByteCount(entry.FullPath);
+				}
+
+				if (endPosition + treeSize + Fallout2FooterSize > UInt32.MaxValue)
+					throw new DatException(DatErrorKind.ArchiveTooLarge, "The archive would exceed 4 GB.");
+
+				// The old tree starts where the data ends; bytes after the archive are dropped by the final SetLength.
+				stream.Position = _dataLimit;
 
 				foreach (DatEntry entry in _entries.Where(entry => !entry.IsNew))
 				{
@@ -456,7 +483,7 @@ namespace DatExplorerIII.Core
 				for (Int32 index = 0; index < added.Count; index++)
 				{
 					throttle.Report(added[index].FullPath, index + 1);
-					plan.Placements[added[index]] = WriteFile(stream, added[index]);
+					plan.Placements[added[index]] = WritePrepared(stream, prepared[index]);
 				}
 
 				progress?.Report(new DatProgress(String.Empty, added.Count + 1, added.Count + 1));

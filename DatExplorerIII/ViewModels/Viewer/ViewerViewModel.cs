@@ -182,6 +182,7 @@ namespace DatExplorerIII.ViewModels.Viewer
 			OnPropertyChanged(nameof(CanConfirmOpen));
 			Title = entry.Name;
 			Stop();
+			IsLoading = false;
 
 			if (!FileViewers.TryGetKind(entry.Name, OpenUnknownAsText, out FileViewerKind kind))
 			{
@@ -257,6 +258,7 @@ namespace DatExplorerIII.ViewModels.Viewer
 		public void Clear(String message)
 		{
 			_loading?.Cancel();
+			IsLoading = false;
 			_pendingUnknown = null;
 			OnPropertyChanged(nameof(CanConfirmOpen));
 			Title = String.Empty;

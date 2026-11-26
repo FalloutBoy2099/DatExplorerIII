@@ -269,12 +269,17 @@ namespace DatExplorerIII.Formats.Graphics.WebP
 				Int32 count = (Int32)_bits.ReadBits(1) + 1;
 				Boolean eightBits = _bits.ReadBits(1) != 0;
 				Int32 symbol = (Int32)_bits.ReadBits(eightBits ? 8 : 1);
-				lengths[symbol] = 1;
-				if (count == 2)
-				{
-					symbol = (Int32)_bits.ReadBits(8);
-					lengths[symbol] = 1;
-				}
+				if (symbol >= alphabetSize)
+					throw new InvalidDataException("The prefix code names an impossible symbol.");
+
+				if (count == 1)
+					return new Prefix(symbol);
+
+				Int32 second = (Int32)_bits.ReadBits(8);
+				if (second >= alphabetSize || second == symbol)
+					throw new InvalidDataException("The prefix code names an impossible symbol.");
+
+				return new Prefix(symbol, second);
 			}
 			else
 			{
@@ -358,6 +363,17 @@ namespace DatExplorerIII.Formats.Graphics.WebP
 			private readonly Int32[] _second = [];
 			private readonly Int32 _secondBits;
 			private readonly Int32 _single = -1;
+
+			public Prefix(Int32 single)
+			{
+				_single = single;
+			}
+
+			public Prefix(Int32 first, Int32 second)
+			{
+				_rootBits = 1;
+				_root = [(first << 4) | 1, (second << 4) | 1];
+			}
 
 			public Prefix(Int32[] lengths, Int32 size)
 			{

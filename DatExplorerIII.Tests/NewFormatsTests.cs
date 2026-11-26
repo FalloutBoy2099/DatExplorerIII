@@ -227,5 +227,17 @@ namespace DatExplorerIII.Tests
 		{
 			Assert.Equal(expected, DatFiles.IsDatFile(path));
 		}
+
+		[Fact]
+		public void Ktx2_TruncatedHeaderWithoutLevelIndex_ThrowsInvalidDataException()
+		{
+			Byte[] data = new Byte[85];
+			Byte[] magic = [0xAB, 0x4B, 0x54, 0x58, 0x20, 0x32, 0x30, 0xBB, 0x0D, 0x0A, 0x1A, 0x0A];
+			magic.CopyTo(data, 0);
+			BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(12), 37); // R8G8B8A8Unorm
+			BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(20), 2);  // width
+			BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(24), 2);  // height
+			Assert.Throws<InvalidDataException>(() => Ktx2Reader.Read(data));
+		}
 	}
 }

@@ -128,9 +128,9 @@ namespace DatExplorerIII.ViewModels.Main
 
 					ShowReady();
 				}
-				catch (Exception exception) when (exception is ObjectDisposedException or IOException or DatException)
+				catch (Exception exception) when (exception is ObjectDisposedException or IOException or DatException or OperationCanceledException)
 				{
-					// The archive was closed while the check was running: nothing to show any more.
+					// The archive was closed or the dispatcher shut down while the check was running: nothing to show any more.
 				}
 			});
 		}

@@ -34,21 +34,26 @@ jobs:
 
       - name: Zip files
         shell: pwsh
+        env:
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          $version = '${{ github.ref_name }}'
-          if (-not $version.StartsWith('v')) { $version = 'test' }
-          Compress-Archive publish/DatExplorerIII.exe "publish/DatExplorerIII-$version.zip"
-          Compress-Archive publish/DatExplorerIII-NET.exe "publish/DatExplorerIII-NET-$version.zip"
+          $version = if ($env:REF_NAME.StartsWith('v')) { $env:REF_NAME } else { 'test' }
+          $exes = Get-ChildItem publish/*.exe
+          if (-not $exes) { throw 'No executables found in publish/.' }
+          foreach ($exe in $exes) {
+            Compress-Archive $exe.FullName "publish/$($exe.BaseName)-$version.zip"
+          }
 
       - name: Create the release
         if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          $tag = '${{ github.ref_name }}'
-          gh release create $tag publish/DatExplorerIII-$tag.zip publish/DatExplorerIII-NET-$tag.zip `
-            --title "DatExplorerIII $tag" --generate-notes --verify-tag
+          $zips = Get-ChildItem publish/*.zip | Select-Object -ExpandProperty FullName
+          gh release create $env:REF_NAME @zips `
+            --title "DatExplorerIII $env:REF_NAME" --generate-notes --verify-tag
 
       - name: Keep the executables (manual run)
         if: github.event_name == 'workflow_dispatch'

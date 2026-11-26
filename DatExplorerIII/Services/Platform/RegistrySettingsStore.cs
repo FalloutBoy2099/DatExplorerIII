@@ -155,7 +155,8 @@ namespace DatExplorerIII.Services.Platform
 			// The other settings are the JSON of their value; text that is not JSON leaves the setting at its default.
 			try
 			{
-				return JsonDocument.Parse((String)value).RootElement.Clone();
+				using JsonDocument document = JsonDocument.Parse((String)value);
+				return document.RootElement.Clone();
 			}
 			catch (JsonException)
 			{

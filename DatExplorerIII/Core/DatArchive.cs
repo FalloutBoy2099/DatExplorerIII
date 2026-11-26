@@ -32,6 +32,7 @@ namespace DatExplorerIII.Core
 		private Int32 _newCount;
 		private Boolean _renamed;
 		private Boolean _deletedStored;
+		private Boolean _foldersChanged;
 		private Boolean _repairPending;
 		private Boolean _forceRebuild;
 
@@ -104,7 +105,7 @@ namespace DatExplorerIII.Core
 				if (_deletedStored)
 					changes |= DatPendingChanges.Deleted;
 
-				if (_renamed)
+				if (_renamed || (_foldersChanged && Format == DatFormat.Arcanum))
 					changes |= DatPendingChanges.Renamed;
 
 				if (_repairPending)
@@ -126,6 +127,7 @@ namespace DatExplorerIII.Core
 			{
 				_zip?.Dispose();
 				_zip = null;
+				_zipEntries = null;
 				_stream?.Dispose();
 				_stream = null;
 			}
@@ -214,6 +216,9 @@ namespace DatExplorerIII.Core
 			String normalized = NormalizeDirectory(directory);
 			ValidateDirectory(normalized);
 			Touch();
+			if (normalized.Length > 0 && !_folders.ContainsKey(normalized.ToLowerInvariant()))
+				_foldersChanged = true;
+
 			RegisterFolder(normalized);
 		}
 
@@ -262,7 +267,14 @@ namespace DatExplorerIII.Core
 
 			Remove(GetEntriesUnder(normalized));
 
-			foreach (String folderKey in _folders.Keys.Where(k => k.StartsWith(key, StringComparison.Ordinal)).ToList())
+			List<String> removedFolders = _folders.Keys.Where(k => k.StartsWith(key, StringComparison.Ordinal)).ToList();
+			if (removedFolders.Count > 0)
+			{
+				Touch();
+				_foldersChanged = true;
+			}
+
+			foreach (String folderKey in removedFolders)
 			{
 				_folders.Remove(folderKey);
 				_byDirectory.Remove(folderKey);
@@ -312,6 +324,9 @@ namespace DatExplorerIII.Core
 				return count;
 
 			Touch();
+			if (folders.Count > 0)
+				_foldersChanged = true;
+
 			foreach (KeyValuePair<String, String> pair in folders)
 			{
 				_folders[pair.Key] = Lower(pair.Value);
@@ -347,6 +362,8 @@ namespace DatExplorerIII.Core
 				throw new DatException(DatErrorKind.FolderAlreadyExists, $"The folder '{newPath}' already exists.", newPath);
 
 			List<KeyValuePair<String, String>> oldFolders = _folders.Where(pair => pair.Key.StartsWith(oldKey, StringComparison.Ordinal)).ToList();
+			if (oldFolders.Count > 0)
+				_foldersChanged = true;
 
 			foreach (DatEntry entry in _entries.Where(e => e.DirectoryKey.StartsWith(oldKey, StringComparison.Ordinal)).ToList())
 			{

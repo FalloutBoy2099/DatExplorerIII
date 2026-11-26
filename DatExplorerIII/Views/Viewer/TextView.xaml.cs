@@ -61,7 +61,21 @@ namespace DatExplorerIII.Views.Viewer
 
 			_text = e.NewValue as TextViewerViewModel;
 			if (_text != null)
+			{
 				_text.PropertyChanged += OnTextChanged;
+			}
+			else
+			{
+				if (_colorizer != null)
+				{
+					HighlightedEditor.TextArea.TextView.LineTransformers.Remove(_colorizer);
+					_colorizer = null;
+				}
+
+				TextDocument empty = new();
+				empty.UndoStack.SizeLimit = 0;
+				HighlightedEditor.Document = empty;
+			}
 		}
 
 		private void OnTextChanged(Object? sender, PropertyChangedEventArgs e)
