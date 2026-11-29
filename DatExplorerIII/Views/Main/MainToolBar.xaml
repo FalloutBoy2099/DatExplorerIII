@@ -34,10 +34,9 @@
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
 
-        <!--  When the window is narrow it is the buttons that are cut, never the search.  -->
-        <StackPanel
+        <!--  When the window is narrow the buttons wrap to a second line instead of being cut or colliding with the search box.  -->
+        <WrapPanel
             Grid.Column="0"
-            ClipToBounds="True"
             Orientation="Horizontal">
             <Button
                 Command="{Binding BrowseFolderCommand, Mode=OneTime}"
@@ -159,10 +158,11 @@
                     <TextBlock Style="{StaticResource ToolLabel}" Text="{DynamicResource Str.NewFolderShort}" />
                 </StackPanel>
             </Button>
-        </StackPanel>
+        </WrapPanel>
 
         <StackPanel
             Grid.Column="1"
+            Margin="8,0,0,0"
             VerticalAlignment="Center"
             Orientation="Horizontal">
             <TextBox

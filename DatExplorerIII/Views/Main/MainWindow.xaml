@@ -8,7 +8,7 @@
     xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
     xmlns:sys="clr-namespace:System;assembly=System.Runtime"
     Title="{Binding Title}"
-    Width="1020"
+    Width="1100"
     Height="690"
     MinWidth="900"
     MinHeight="420"

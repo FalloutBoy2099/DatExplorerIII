@@ -23,7 +23,7 @@
             <Style x:Key="ToolButton" TargetType="Button">
                 <Setter Property="Background" Value="Transparent" />
                 <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-                <Setter Property="Padding" Value="8,3" />
+                <Setter Property="Padding" Value="6,3" />
                 <Setter Property="Margin" Value="1,0" />
                 <Setter Property="Focusable" Value="False" />
                 <Setter Property="Template">
