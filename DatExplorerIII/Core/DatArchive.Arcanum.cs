@@ -105,30 +105,30 @@ namespace DatExplorerIII.Core
 
 		private static DatArchive ReadArcanumArchive(String filePath, FileStream stream, ArcanumFooter footer, Int64 length, DatOpenMode mode)
 		{
-			if (IsToeeIndex(stream, footer, length))
+			Byte[] index = new Byte[footer.IndexSize - footer.Size];
+			stream.Position = length - footer.IndexSize;
+			stream.ReadExactly(index);
+
+			if (IsToeeIndex(index))
 			{
 				DatArchive toee = new(filePath, DatFormat.Toee);
-				toee.ReadToee(stream, footer, length, mode);
+				toee.ReadToee(index, footer, length, mode);
 				toee.FinishReading(mode);
 				return toee;
 			}
 
 			DatArchive arcanum = new(filePath, DatFormat.Arcanum);
-			arcanum.ReadArcanum(stream, footer, length, mode);
+			arcanum.ReadArcanum(index, footer, length, mode);
 			arcanum.FinishReading(mode);
 			return arcanum;
 		}
 
-		private void ReadArcanum(FileStream stream, ArcanumFooter footer, Int64 length, DatOpenMode mode)
+		private void ReadArcanum(Byte[] index, ArcanumFooter footer, Int64 length, DatOpenMode mode)
 		{
 			_arcanumGuid = footer.HasGuid ? footer.GuidBytes : null;
 			_treeSize = footer.IndexSize;
 			_archiveEnd = length;
 			_dataLimit = length - footer.IndexSize;
-
-			Byte[] index = new Byte[footer.IndexSize - footer.Size];
-			stream.Position = _dataLimit;
-			stream.ReadExactly(index);
 
 			Int32 count = BinaryPrimitives.ReadInt32LittleEndian(index);
 			Int32 position = 4;

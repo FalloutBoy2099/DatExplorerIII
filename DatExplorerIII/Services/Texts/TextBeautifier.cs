@@ -56,8 +56,12 @@ namespace DatExplorerIII.Services.Texts
 
 			// The writer names UTF-16 for what it writes into a string.
 			String result = builder.ToString();
-			if (document.Declaration?.Encoding is { } encoding)
-				result = result.Replace("encoding=\"utf-16\"", "encoding=\"" + encoding + "\"", StringComparison.Ordinal);
+			if (document.Declaration?.Encoding is { } encoding && result.StartsWith("<?xml", StringComparison.Ordinal))
+			{
+				Int32 end = result.IndexOf("?>", StringComparison.Ordinal);
+				if (end > 0)
+					result = result[..end].Replace("encoding=\"utf-16\"", "encoding=\"" + encoding + "\"", StringComparison.Ordinal) + result[end..];
+			}
 
 			return result;
 		}

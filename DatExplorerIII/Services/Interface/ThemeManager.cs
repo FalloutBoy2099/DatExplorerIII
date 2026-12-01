@@ -70,7 +70,10 @@ namespace DatExplorerIII.Services.Interface
 
 			Application.Current?.Dispatcher.BeginInvoke(() =>
 			{
-				foreach (Window window in Application.Current.Windows)
+				if (Application.Current is not { } application)
+					return;
+
+				foreach (Window window in application.Windows)
 				{
 					TitleBarTheme.Apply(window);
 				}

@@ -50,12 +50,12 @@ namespace DatExplorerIII.Services.Syntax
 				if (semicolon >= 0)
 					SyntaxSpans.Add(spans, semicolon, end - semicolon, SyntaxKind.Comment);
 
-				// The line break (\r\n, \n or \r) is plain.
+				// A single line break (\r\n, \n or \r) is plain so blank lines keep line numbers in sync with LstChecker.
 				Int32 next = end;
-				while (next < text.Length && text[next] is '\r' or '\n')
-				{
+				if (next < text.Length && text[next] == '\r')
 					next++;
-				}
+				if (next < text.Length && text[next] == '\n')
+					next++;
 
 				SyntaxSpans.Add(spans, end, next - end, SyntaxKind.Plain);
 				position = next;

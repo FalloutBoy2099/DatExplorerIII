@@ -70,7 +70,7 @@ namespace DatExplorerIII.Scripts
 					while (node.Offset < endOffset);
 
 					Boolean isForLoop = false;
-					if (nodes[nodeIndex - 2].Arguments.Count > 0 && index > 0)
+					if (nodes[nodeIndex - 2].Arguments.Count > 0 && index > 0 && nodes[index - 1].Type == NodeType.Normal)
 					{
 						loopOffset = nodes[nodeIndex - 2].GetTopOffset();
 						for (Int32 jumpIndex = 0; jumpIndex < jumps.Count; jumpIndex++)

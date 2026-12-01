@@ -39,6 +39,9 @@ namespace DatExplorerIII.Views.Behaviors
 
 		private static void OnDoubleClick(Object sender, MouseButtonEventArgs e)
 		{
+			if (e.ChangedButton != MouseButton.Left)
+				return;
+
 			if (VisualTree.ItemAt(e.OriginalSource) is not { } item || GetCommand((DependencyObject)sender) is not { } command)
 				return;
 

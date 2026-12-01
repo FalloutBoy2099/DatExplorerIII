@@ -202,6 +202,7 @@ namespace DatExplorerIII.Services.Texts
 		private static String EncodingOf(Byte[] data, DecodedText text)
 		{
 			Boolean mark = (data.Length >= 3 && data[0] == 0xEF && data[1] == 0xBB && data[2] == 0xBF)
+				|| (data.Length >= 4 && data[0] == 0x00 && data[1] == 0x00 && data[2] == 0xFE && data[3] == 0xFF)
 				|| (data.Length >= 2 && ((data[0] == 0xFF && data[1] == 0xFE) || (data[0] == 0xFE && data[1] == 0xFF)));
 			return mark ? text.EncodingName + " BOM" : text.EncodingName;
 		}

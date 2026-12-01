@@ -118,7 +118,7 @@ namespace DatExplorerIII.Scripts
 				case Opcode.O_GIQ_OPTION:
 					return GetSourceWithProcedureArguments(node, argumentCount, new UInt32[] { 4U });
 				case Opcode.O_CANCEL:
-					return "cancel(" + _namespace[_procedures[node.Arguments[0].Opcode.Argument].NameOffset] + ")";
+					return "cancel(" + GetProcedureArgumentSource(node.Arguments[0], argumentCount) + ")";
 				case Opcode.O_NEGATE:
 					return node.Arguments[0].Opcode.GetAttributes(_options).Category == OpcodeAttributeCategory.Infix
 						? "-(" + GetSource(node.Arguments[0], label, argumentCount) + ")"
@@ -157,7 +157,13 @@ namespace DatExplorerIII.Scripts
 				String right = ArgumentNeedsParentheses(node, node.Arguments[1], Association.Right)
 					? "(" + GetInfixArgumentSource(node, node.Arguments[1], argumentCount) + ")"
 					: GetInfixArgumentSource(node, node.Arguments[1], argumentCount);
-				return left + " " + attributes.Name + " " + right;
+				String opName = node.Opcode.Operator switch
+				{
+					Opcode.O_AND_ALSO => _options.UseOldShortCircuitKeywords ? "and" : "andAlso",
+					Opcode.O_OR_ELSE => _options.UseOldShortCircuitKeywords ? "or" : "orElse",
+					_ => attributes.Name,
+				};
+				return left + " " + opName + " " + right;
 			}
 
 			List<String> arguments = [];
@@ -167,18 +173,6 @@ namespace DatExplorerIII.Scripts
 			}
 
 			String prefix = attributes.Name;
-			if (node.Opcode.Operator == Opcode.O_AND_ALSO || node.Opcode.Operator == Opcode.O_OR_ELSE)
-			{
-				if (_options.UseOldShortCircuitKeywords)
-				{
-					prefix = node.Opcode.Operator == Opcode.O_AND_ALSO ? "and" : "or";
-				}
-				else
-				{
-					prefix = node.Opcode.Operator == Opcode.O_AND_ALSO ? "andAlso" : "orElse";
-				}
-			}
-
 			if (arguments.Count == 0)
 				return prefix;
 

@@ -48,7 +48,10 @@ namespace DatExplorerIII.Scripts
 				{
 					failure = exception;
 				}
-			}, StackSize);
+			}, StackSize)
+			{
+				IsBackground = true,
+			};
 			worker.Start();
 			worker.Join();
 

@@ -73,7 +73,7 @@ namespace DatExplorerIII.Services.Checks
 				{
 					logPath = args[++index];
 				}
-				else if (argument.Equals("--min-severity", StringComparison.OrdinalIgnoreCase) && index + 1 < args.Count && Enum.TryParse(args[index + 1], true, out MsgIssueSeverity parsed))
+				else if (argument.Equals("--min-severity", StringComparison.OrdinalIgnoreCase) && index + 1 < args.Count && Enum.TryParse(args[index + 1], true, out MsgIssueSeverity parsed) && Enum.IsDefined(parsed))
 				{
 					minimum = parsed;
 					index++;

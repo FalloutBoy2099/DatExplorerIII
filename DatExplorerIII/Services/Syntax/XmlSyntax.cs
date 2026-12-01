@@ -32,15 +32,15 @@ namespace DatExplorerIII.Services.Syntax
 
 				if (Starts(text, index, "<!--"))
 				{
-					index = Block(writer, text, index, "-->", SyntaxKind.Comment);
+					index = Block(writer, text, index, 4, "-->", SyntaxKind.Comment);
 				}
 				else if (Starts(text, index, "<![CDATA["))
 				{
-					index = Block(writer, text, index, "]]>", SyntaxKind.String);
+					index = Block(writer, text, index, 9, "]]>", SyntaxKind.String);
 				}
 				else if (Starts(text, index, "<?") || Starts(text, index, "<!"))
 				{
-					index = Block(writer, text, index, ">", SyntaxKind.Directive);
+					index = Block(writer, text, index, 2, ">", SyntaxKind.Directive);
 				}
 				else
 				{
@@ -53,9 +53,10 @@ namespace DatExplorerIII.Services.Syntax
 
 		private static Boolean Starts(String text, Int32 index, String start) => String.CompareOrdinal(text, index, start, 0, start.Length) == 0;
 
-		private static Int32 Block(SpanWriter writer, String text, Int32 start, String close, SyntaxKind kind)
+		private static Int32 Block(SpanWriter writer, String text, Int32 start, Int32 openLength, String close, SyntaxKind kind)
 		{
-			Int32 end = text.IndexOf(close, start + 1, StringComparison.Ordinal);
+			Int32 searchFrom = Math.Min(text.Length, start + openLength);
+			Int32 end = text.IndexOf(close, searchFrom, StringComparison.Ordinal);
 			end = end < 0 ? text.Length : end + close.Length;
 			writer.Part(start, end, kind);
 			return end;

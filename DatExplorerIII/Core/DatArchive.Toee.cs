@@ -33,15 +33,10 @@ namespace DatExplorerIII.Core
 		private readonly record struct ToeeRecord(String Name, Int32 Flags, Int32 UnpackedSize, Int32 PackedSize, UInt32 Offset, Int32 Parent);
 
 		/// <summary>True when the entries of the index are those of Temple of Elemental Evil: they fill the index exactly only with their eight numbers.</summary>
-		private static Boolean IsToeeIndex(FileStream stream, ArcanumFooter footer, Int64 length)
+		private static Boolean IsToeeIndex(Byte[] index)
 		{
-			Int32 indexLength = footer.IndexSize - footer.Size;
-			if (indexLength < 4 || footer.IndexSize > length)
+			if (index.Length < 4)
 				return false;
-
-			Byte[] index = new Byte[indexLength];
-			stream.Position = length - footer.IndexSize;
-			stream.ReadExactly(index);
 
 			Int32 count = BinaryPrimitives.ReadInt32LittleEndian(index);
 			if (count <= 0)
@@ -71,16 +66,12 @@ namespace DatExplorerIII.Core
 			return position == index.Length;
 		}
 
-		private void ReadToee(FileStream stream, ArcanumFooter footer, Int64 length, DatOpenMode mode)
+		private void ReadToee(Byte[] index, ArcanumFooter footer, Int64 length, DatOpenMode mode)
 		{
 			_arcanumGuid = footer.HasGuid ? footer.GuidBytes : null;
 			_treeSize = footer.IndexSize;
 			_archiveEnd = length;
 			_dataLimit = length - footer.IndexSize;
-
-			Byte[] index = new Byte[footer.IndexSize - footer.Size];
-			stream.Position = _dataLimit;
-			stream.ReadExactly(index);
 
 			Int32 count = BinaryPrimitives.ReadInt32LittleEndian(index);
 			List<ToeeRecord> records = [with(Math.Max(count, 0))];

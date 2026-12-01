@@ -17,7 +17,14 @@ folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "DatExpl
 
 def load(code):
     root = ET.parse(os.path.join(folder, "Strings.%s.xaml" % code)).getroot()
-    return {element.attrib[X]: (element.text or "") for element in root}
+    entries = {}
+    duplicates = []
+    for element in root:
+        key = element.attrib[X]
+        if key in entries:
+            duplicates.append(key)
+        entries[key] = element.text or ""
+    return entries, duplicates
 
 
 def placeholders(text):
@@ -30,10 +37,23 @@ PLURAL_FORMS = {"en": 2, "fr": 2, "de": 2, "es": 2, "it": 2, "pt": 2, "sv": 2, "
 
 
 def main():
+    if len(sys.argv) < 2:
+        print("Usage: python -I Tools\\validate_language.py <code>")
+        sys.exit(2)
+
     code = sys.argv[1]
-    english = load("en")
-    translation = load(code)
+    if code not in PLURAL_FORMS:
+        print("Unknown language code: %s (known: %s)" % (code, ", ".join(sorted(PLURAL_FORMS))))
+        sys.exit(2)
+
+    english, en_duplicates = load("en")
+    translation, tr_duplicates = load(code)
     problems = []
+
+    for key in sorted(set(en_duplicates)):
+        problems.append("duplicate in en: " + key)
+    for key in sorted(set(tr_duplicates)):
+        problems.append("duplicate: " + key)
 
     for key in sorted(set(english) - set(translation)):
         problems.append("missing: " + key)

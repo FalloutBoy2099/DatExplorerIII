@@ -145,7 +145,7 @@ namespace DatExplorerIII.Formats.Audio
 
 					_totalValues = GetBits(16);
 					_totalValues += GetBits(16) << 16;
-					if (_totalValues == 0 || _totalValues > MaxValues)
+					if (_totalValues <= 0 || _totalValues > MaxValues)
 						throw NotAcm();
 
 					Int32 channels = GetBits(16);
@@ -204,6 +204,9 @@ namespace DatExplorerIII.Formats.Audio
 						Int32 count = Math.Min(_block.Length, _totalValues - position);
 						if (Channels > 1)
 							count -= count % Channels;
+
+						if (count == 0)
+							break;
 
 						for (Int32 i = 0; i < count; i++)
 						{

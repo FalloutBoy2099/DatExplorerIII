@@ -21,6 +21,7 @@ namespace DatExplorerIII.Views
 			PromptText.Text = prompt;
 			_validate = validate;
 			ValueBox.Text = initialValue;
+			Validate();
 
 			Loaded += (_, _) =>
 			{
@@ -32,6 +33,11 @@ namespace DatExplorerIII.Views
 		public String Value => ValueBox.Text.Trim();
 
 		private void OnValueChanged(Object sender, TextChangedEventArgs e)
+		{
+			Validate();
+		}
+
+		private void Validate()
 		{
 			String? error = _validate?.Invoke(Value);
 			ErrorText.Text = error ?? String.Empty;

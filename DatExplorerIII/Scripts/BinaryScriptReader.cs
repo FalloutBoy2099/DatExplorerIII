@@ -44,6 +44,7 @@ namespace DatExplorerIII.Scripts
 
 		public Byte[] ReadBytes(Int32 length)
 		{
+			ArgumentOutOfRangeException.ThrowIfNegative(length);
 			Ensure((UInt32)length);
 			Byte[] result = new Byte[length];
 			Array.Copy(_data, Position, result, 0, length);
@@ -53,7 +54,7 @@ namespace DatExplorerIII.Scripts
 
 		private void Ensure(UInt32 count)
 		{
-			if (Position + count > _data.Length)
+			if (Position > (UInt32)_data.Length || count > (UInt32)_data.Length - Position)
 				throw new ScriptFormatException("Error: Unexpected end of input");
 		}
 	}

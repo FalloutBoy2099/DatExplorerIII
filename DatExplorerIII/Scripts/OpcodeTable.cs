@@ -59,7 +59,7 @@ namespace DatExplorerIII.Scripts
 			table.Statement(Opcode.O_NOOP, "/* O_NOOP */", 0);
 			table.Statement(Opcode.O_CONST, "/* O_CONST */", 0);
 			table.Statement(Opcode.O_CRITICAL_START, "/* O_CRITICAL_START */", 0);
-			table.Statement(Opcode.O_CRITICAL_DONE, "/* O_CRITICAL_START */", 0);
+			table.Statement(Opcode.O_CRITICAL_DONE, "/* O_CRITICAL_DONE */", 0);
 			table.Statement(Opcode.O_JMP, "// O_JMP ", 1);
 			table.Expression(Opcode.O_CALL, "/* O_CALL */", 0);
 			table.Statement(Opcode.O_CALL_AT, "/* O_CALL_AT */", 2);
@@ -596,7 +596,7 @@ namespace DatExplorerIII.Scripts
 			table.Statement(Opcode.O_SET_WEAPON_AMMO_PID, "set_weapon_ammo_pid", 2);
 			table.Expression(Opcode.O_GET_WEAPON_AMMO_COUNT, "get_weapon_ammo_count", 1);
 			table.Statement(Opcode.O_SET_WEAPON_AMMO_COUNT, "set_weapon_ammo_count", 2);
-			table.Statement(Opcode.O_WRITE_STRING, "write_String", 2);
+			table.Statement(Opcode.O_WRITE_STRING, "write_string", 2);
 			table.Expression(Opcode.O_GET_MOUSE_X, "get_mouse_x", 0);
 			table.Expression(Opcode.O_GET_MOUSE_Y, "get_mouse_y", 0);
 			table.Expression(Opcode.O_GET_MOUSE_BUTTONS, "get_mouse_buttons", 0);

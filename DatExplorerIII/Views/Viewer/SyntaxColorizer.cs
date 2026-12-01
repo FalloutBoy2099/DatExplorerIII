@@ -18,6 +18,7 @@ namespace DatExplorerIII.Views.Viewer
 		private readonly IReadOnlyList<SyntaxSpan> _spans;
 		private readonly FrameworkElement _resources;
 		private readonly Dictionary<SyntaxKind, Look?> _looks = [];
+		private readonly Dictionary<(FontFamily Family, FontStyle Style, FontStretch Stretch), Typeface> _semiBoldTypefaces = [];
 
 		/// <param name="spans">The parts of the text, in order, one after the other.</param>
 		/// <param name="resources">Where the brushes of the theme are looked up.</param>
@@ -80,7 +81,7 @@ namespace DatExplorerIII.Views.Viewer
 			}
 		}
 
-		private static void Apply(VisualLineElement element, Look look)
+		private void Apply(VisualLineElement element, Look look)
 		{
 			if (look.Foreground != null)
 				element.TextRunProperties.SetForegroundBrush(look.Foreground);
@@ -91,7 +92,14 @@ namespace DatExplorerIII.Views.Viewer
 			if (look.SemiBold)
 			{
 				Typeface typeface = element.TextRunProperties.Typeface;
-				element.TextRunProperties.SetTypeface(new Typeface(typeface.FontFamily, typeface.Style, FontWeights.SemiBold, typeface.Stretch));
+				(FontFamily, FontStyle, FontStretch) key = (typeface.FontFamily, typeface.Style, typeface.Stretch);
+				if (!_semiBoldTypefaces.TryGetValue(key, out Typeface? semiBold))
+				{
+					semiBold = new Typeface(typeface.FontFamily, typeface.Style, FontWeights.SemiBold, typeface.Stretch);
+					_semiBoldTypefaces[key] = semiBold;
+				}
+
+				element.TextRunProperties.SetTypeface(semiBold);
 			}
 
 			if (look.Underline)

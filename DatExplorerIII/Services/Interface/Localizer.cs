@@ -1,6 +1,7 @@
 namespace DatExplorerIII.Services.Interface
 {
 	using System;
+	using System.Collections;
 	using System.Collections.Generic;
 	using System.Globalization;
 	using System.Linq;
@@ -15,7 +16,9 @@ namespace DatExplorerIII.Services.Interface
 	{
 		private const String DefaultLanguage = "en";
 
+		private static ResourceDictionary? _english;
 		private static ResourceDictionary? _translation;
+		private static volatile Dictionary<String, String>? _strings;
 
 		/// <summary>
 		/// The languages that can be chosen.
@@ -50,7 +53,8 @@ namespace DatExplorerIII.Services.Interface
 		/// </summary>
 		public static void Initialize(String code)
 		{
-			Application.Current.Resources.MergedDictionaries.Add(Load(DefaultLanguage));
+			_english = Load(DefaultLanguage);
+			Application.Current.Resources.MergedDictionaries.Add(_english);
 			SetLanguage(code);
 		}
 
@@ -72,18 +76,44 @@ namespace DatExplorerIII.Services.Interface
 				_translation = Load(Language);
 				Application.Current.Resources.MergedDictionaries.Add(_translation);
 			}
+
+			UpdateSnapshot();
 		}
 
 		public static String Get(String key)
 		{
-			return Application.Current?.TryFindResource(key) as String ?? key;
+			return TryGet(key, out String? text) ? text : key;
 		}
 
 		/// <summary>Looks a text up without falling back to its key.</summary>
 		public static Boolean TryGet(String key, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out String? text)
 		{
+			Dictionary<String, String>? snapshot = _strings;
+			if (snapshot != null)
+				return snapshot.TryGetValue(key, out text);
+
 			text = Application.Current?.TryFindResource(key) as String;
 			return text != null;
+		}
+
+		private static void UpdateSnapshot()
+		{
+			Dictionary<String, String> snapshot = [with(StringComparer.Ordinal)];
+			CopyStrings(_english, snapshot);
+			CopyStrings(_translation, snapshot);
+			_strings = snapshot;
+		}
+
+		private static void CopyStrings(ResourceDictionary? dictionary, Dictionary<String, String> target)
+		{
+			if (dictionary == null)
+				return;
+
+			foreach (DictionaryEntry entry in dictionary)
+			{
+				if (entry.Key is String key && entry.Value is String value)
+					target[key] = value;
+			}
 		}
 
 		/// <summary>

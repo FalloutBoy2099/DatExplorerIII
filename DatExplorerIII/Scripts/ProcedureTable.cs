@@ -60,15 +60,7 @@ namespace DatExplorerIII.Scripts
 				_sizes[(Int32)offsets[index].ProcedureIndex] = offsets[index + 1].BodyOffset - offsets[index].BodyOffset;
 			}
 
-			OffsetOfProcedureSection = 0;
-			for (Int32 index = 0; index < _procedures.Count; index++)
-			{
-				if (_procedures[index].BodyOffset != 0)
-				{
-					OffsetOfProcedureSection = _procedures[index].BodyOffset;
-					break;
-				}
-			}
+			OffsetOfProcedureSection = offsets.Count > 1 ? offsets[0].BodyOffset : 0;
 		}
 
 		public UInt32 GetProcedureSize(UInt32 index)

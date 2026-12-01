@@ -53,8 +53,15 @@ namespace DatExplorerIII.Views
 
 			if (File.Exists(path))
 			{
-				FileInfo info = new(path);
-				return Loc.Format("Str.CompareKindFile", SizeFormatter.Format(info.Length), info.LastWriteTime.ToString("d", CultureInfo.CurrentCulture));
+				try
+				{
+					FileInfo info = new(path);
+					return Loc.Format("Str.CompareKindFile", SizeFormatter.Format(info.Length), info.LastWriteTime.ToString("d", CultureInfo.CurrentCulture));
+				}
+				catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+				{
+					return String.Empty;
+				}
 			}
 
 			return String.Empty;

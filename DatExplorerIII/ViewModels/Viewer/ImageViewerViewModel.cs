@@ -667,7 +667,7 @@ namespace DatExplorerIII.ViewModels.Viewer
 			if (_animation == null || _selectedPalette == null)
 				return;
 
-			Int32 paletteIndex = _paletteChoices.ToList().IndexOf(_selectedPalette);
+			Int32 paletteIndex = IndexOfPalette(_selectedPalette);
 			(Int32, Int32, Int32) key = (_direction, _frame, paletteIndex);
 			if (!_cache.TryGetValue(key, out PixelImage? bitmap))
 			{
@@ -678,6 +678,17 @@ namespace DatExplorerIII.ViewModels.Viewer
 
 			Picture = bitmap;
 			OnPropertyChanged(nameof(FrameLabel));
+		}
+
+		private Int32 IndexOfPalette(PaletteChoice selected)
+		{
+			for (Int32 index = 0; index < _paletteChoices.Count; index++)
+			{
+				if (Equals(_paletteChoices[index], selected))
+					return index;
+			}
+
+			return -1;
 		}
 
 		/// <param name="wrap">True to go back to the first frame after the last one (animation), false to stop at the ends.</param>

@@ -19,7 +19,6 @@
         <Style x:Key="SeverityToggle" TargetType="ToggleButton">
             <Setter Property="Margin" Value="0,0,8,0" />
             <Setter Property="Padding" Value="10,4" />
-            <Setter Property="Focusable" Value="False" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
             <Setter Property="Template">
                 <Setter.Value>

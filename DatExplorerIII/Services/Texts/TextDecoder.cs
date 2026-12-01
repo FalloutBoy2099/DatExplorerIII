@@ -89,7 +89,8 @@ namespace DatExplorerIII.Services.Texts
 			Int32 high = 0;
 			Int32 letters = 0;
 			Int32 polish = 0;
-			foreach (Byte value in data.AsSpan(0, Math.Min(data.Length, SampleLength * 4)))
+			Int32 sampleEnd = Math.Min(data.Length, SampleLength * 4);
+			foreach (Byte value in data.AsSpan(0, sampleEnd))
 			{
 				if (value >= 0x80)
 				{
@@ -106,6 +107,23 @@ namespace DatExplorerIII.Services.Texts
 				}
 			}
 
+			if (high == 0 && sampleEnd < data.Length)
+			{
+				foreach (Byte value in data.AsSpan(sampleEnd))
+				{
+					if (value >= 0x80)
+					{
+						high++;
+						if (value is 0xB3 or 0xB9 or 0x9C or 0x9F or 0xA3 or 0xA5 or 0x8C or 0x8F or 0xAF)
+							polish++;
+					}
+					else if ((value >= 'A' && value <= 'Z') || (value >= 'a' && value <= 'z'))
+					{
+						letters++;
+					}
+				}
+			}
+
 			if (high == 0)
 				return DecodeWith(data, 20127, true);
 
@@ -113,11 +131,11 @@ namespace DatExplorerIII.Services.Texts
 			if (IsValidUtf8(data))
 				return DecodeWith(data, 65001, true);
 
-			if (polish >= 3 && polish * 100 >= high * 8)
+			if (polish >= 3 && polish * 100L >= high * 8L)
 				return DecodeWith(data, 1250, true);
 
 			// Russian text is made of high bytes, western text of letters with a few accents.
-			Boolean cyrillic = high >= 4 && high * 100 > (high + letters) * 35;
+			Boolean cyrillic = high >= 4 && high * 100L > ((Int64)high + letters) * 35L;
 			return DecodeWith(data, cyrillic ? 1251 : 1252, true);
 		}
 

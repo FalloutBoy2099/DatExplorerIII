@@ -20,8 +20,8 @@ namespace DatExplorerIII.Services.Media
 		/// </summary>
 		public static PixelImage Render(FrmFrame frame, Int32 canvasWidth, Int32 canvasHeight, Palette palette)
 		{
-			canvasWidth = Math.Max(1, canvasWidth);
-			canvasHeight = Math.Max(1, canvasHeight);
+			canvasWidth = Math.Max(1, Math.Max(canvasWidth, frame.Width));
+			canvasHeight = Math.Max(1, Math.Max(canvasHeight, frame.Height));
 			Byte[] bgra = new Byte[canvasWidth * canvasHeight * 4];
 
 			Int32 left = (canvasWidth - frame.Width) / 2;
@@ -82,7 +82,10 @@ namespace DatExplorerIII.Services.Media
 		/// <param name="columns">How many pictures a line holds.</param>
 		public static PixelImage RenderSheet(IReadOnlyList<ZarImage> frames, Int32 columns)
 		{
-			columns = Math.Clamp(columns, 1, Math.Max(1, frames.Count));
+			if (frames.Count == 0)
+				return Create(1, 1, new Byte[4]);
+
+			columns = Math.Clamp(columns, 1, frames.Count);
 			Int32 gap = frames.Count > 1 ? 2 : 0;
 			Int32 cellWidth = Math.Max(1, frames.Max(frame => frame.Width));
 			Int32 cellHeight = Math.Max(1, frames.Max(frame => frame.Height));
@@ -204,6 +207,9 @@ namespace DatExplorerIII.Services.Media
 		/// </summary>
 		public static PixelImage Render(FontFile font)
 		{
+			if (font.Glyphs.Count == 0)
+				return Create(1, 1, new Byte[4]);
+
 			const Int32 columns = 16;
 			Int32 cellWidth = Math.Max(1, font.Glyphs.Max(glyph => glyph.Width)) + 3;
 			Int32 cellHeight = Math.Max(1, font.Glyphs.Max(glyph => glyph.Height)) + 3;

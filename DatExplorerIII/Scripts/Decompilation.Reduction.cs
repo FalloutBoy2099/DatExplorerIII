@@ -126,6 +126,7 @@ namespace DatExplorerIII.Scripts
 								if (actualOperator == 0)
 									throw new ScriptFormatException("Error: Unknown sequence of opcodes");
 
+								Int32 sequenceLength = actualOperator == Opcode.O_AND_ALSO ? 5 : 6;
 								UInt32 skipOffset = body[nodeIndex + 1].Opcode.Argument;
 								Int32 insertIndex = nodeIndex - 1;
 								do
@@ -134,11 +135,14 @@ namespace DatExplorerIII.Scripts
 								}
 								while (skipOffset > body[insertIndex].Offset);
 
+								if (insertIndex < nodeIndex + sequenceLength)
+									throw new ScriptFormatException("Error: Invalid short-circuit jump offset");
+
 								Node inserted = body[nodeIndex].Clone();
 								inserted.Opcode = inserted.Opcode.WithOperator(actualOperator);
 								inserted.Offset = body[insertIndex - 1].Offset + ScriptOpcode.OperatorSize;
 								body.Insert(insertIndex, inserted);
-								body.RemoveRange(nodeIndex, actualOperator == Opcode.O_AND_ALSO ? 5 : 6);
+								body.RemoveRange(nodeIndex, sequenceLength);
 							}
 
 							nodeIndex--;
@@ -150,6 +154,9 @@ namespace DatExplorerIII.Scripts
 							{
 								if (!RemoveSequenceOfNodes(body, nodeIndex - 1, 2, StoreReturnAddress))
 									throw new ScriptFormatException("Error: Unknown sequence of opcodes");
+
+								nodeIndex -= 2;
+								break;
 							}
 
 							nodeIndex--;

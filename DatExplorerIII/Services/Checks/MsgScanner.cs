@@ -78,7 +78,17 @@ namespace DatExplorerIII.Services.Checks
 		{
 			if (Directory.Exists(path))
 			{
-				List<String> files = Directory.EnumerateFiles(path, "*.msg", SearchOption.AllDirectories).OrderBy(file => file, StringComparer.OrdinalIgnoreCase).ToList();
+				List<String> files;
+				try
+				{
+					EnumerationOptions options = new() { RecurseSubdirectories = true, IgnoreInaccessible = true };
+					files = Directory.EnumerateFiles(path, "*.msg", options).OrderBy(file => file, StringComparer.OrdinalIgnoreCase).ToList();
+				}
+				catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+				{
+					return [new MsgFileReport(path, Array.Empty<MsgIssue>(), ErrorText.Describe(exception))];
+				}
+
 				List<MsgFileReport> reports = [with(files.Count)];
 				for (Int32 index = 0; index < files.Count; index++)
 				{

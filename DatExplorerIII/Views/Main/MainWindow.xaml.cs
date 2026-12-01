@@ -23,7 +23,7 @@ namespace DatExplorerIII.Views.Main
 			DataContext = viewModel;
 			InitializeComponent();
 			viewModel.PropertyChanged += OnViewModelPropertyChanged;
-			ApplyWindowFrame();
+			ApplyWindowState();
 		}
 
 		private void OnViewModelPropertyChanged(Object? sender, PropertyChangedEventArgs e)
@@ -60,6 +60,11 @@ namespace DatExplorerIII.Views.Main
 		}
 
 		private void OnStateChanged(Object? sender, EventArgs e)
+		{
+			ApplyWindowState();
+		}
+
+		private void ApplyWindowState()
 		{
 			// A maximized window with a custom frame extends beyond the screen by the size of its resize border.
 			Boolean maximized = WindowState == WindowState.Maximized;

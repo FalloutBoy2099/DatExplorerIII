@@ -56,7 +56,7 @@ namespace DatExplorerIII.Formats.Audio
 				position = body + size + (size & 1);
 			}
 
-			if (channels == 0 || sampleRate == 0 || dataStart < 0 || byteRate <= 0)
+			if (channels == 0 || sampleRate <= 0 || dataStart < 0 || byteRate <= 0)
 				throw new InvalidDataException("The WAV file has no usable header.");
 
 			TimeSpan duration = TimeSpan.FromSeconds((Double)dataLength / byteRate);

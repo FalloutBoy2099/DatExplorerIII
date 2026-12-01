@@ -66,9 +66,11 @@ namespace DatExplorerIII.Views.Behaviors
 			if (viewer.ScrollableWidth <= 0 && viewer.ScrollableHeight <= 0)
 				return;
 
+			if (!viewer.CaptureMouse())
+				return;
+
 			viewer.SetValue(StartPointProperty, e.GetPosition(viewer));
 			viewer.SetValue(StartOffsetProperty, new Vector(viewer.HorizontalOffset, viewer.VerticalOffset));
-			viewer.CaptureMouse();
 			viewer.Cursor = Cursors.SizeAll;
 			e.Handled = true;
 		}
